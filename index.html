@@ -445,7 +445,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
 // A versão é gravada pelo build.ps1, a partir de VERSAO.txt (e a da Ficha D&D copiada, em M.versaoFicha).
 (function (M) {
   'use strict';
-  M.versao = '0.4.0'; M.versaoFicha = '0.22.0';
+  M.versao = '0.4.1'; M.versaoFicha = '0.22.0';
 })(window.Mestre = window.Mestre || {});
 </script>
 <script>
@@ -13135,6 +13135,19 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
       return { avisos: avisos };
     });
   };
+  // v0.4.1 (pendência de 2026-11-24): linha de jogador sem dono no Grupo (sobra do bug corrigido na v0.1.2: Tirar do Grupo
+  // deixava a linha no combate e o arquivo aberto de novo punha o personagem outra vez). Sai ao abrir os dados, como o
+  // "Tirar do combate" que o mestre faria à mão. Achou alguma: o Desfazer recomeça vazio (as fotos antigas trariam a sobra de
+  // volta).
+  C.orfaos = function (e) {
+    return e.combate ? e.combate.combatentes.filter(function (c) { return c.tipo === 'jogador' && !G.porId(e, c.ref); }) : [];
+  };
+  C.limparOrfaos = function (e) {
+    var l = C.orfaos(e);
+    l.forEach(function (c) { C.tirar(e, c.id); });
+    if (l.length) e.pilha = [];
+    return l.length;
+  };
   // Jogador editado no Grupo com o combate aberto (C4): a linha dele no combate recebe os dados novos; PV pelo editarPv
   // (cai ou acorda como no combate). Roda dentro da ação do Grupo (um Desfazer só). pv: o PV digitado, ou null.
   C.combatenteDoGrupo = function (e, gId) {
@@ -13884,6 +13897,8 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
       if (obj(o.lan.ev)) Object.keys(o.lan.ev).forEach(function (u) { var n = o.lan.ev[u]; if (typeof n === 'number' && n % 1 === 0 && n >= 0) e.lan.ev[u] = n; });
       if (obj(o.lan.libera)) Object.keys(o.lan.libera).forEach(function (id) { if (obj(o.lan.libera[id])) e.lan.libera[id] = o.lan.libera[id]; });
     }
+    // v0.4.1: linhas de jogador sem dono no Grupo saem do combate (C.limparOrfaos; fica gravado na próxima ação)
+    if (e.combate) M.combate.limparOrfaos(e);
     return e;
   };
 
