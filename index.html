@@ -195,6 +195,12 @@ button, input, select { font: inherit; color: inherit; }
   text-align: left; cursor: pointer; font-family: var(--fonte-titulo); font-size: 20px; }
 .letra small { font-family: var(--fonte); font-size: 13px; color: var(--suave); }
 .letra[aria-expanded="true"] { color: var(--destaque); }
+/* M10 (etapa 5 da auditoria de UX): a seta à direita mostra que a letra abre; gira quando aberta */
+.letra .seta { margin-left: auto; align-self: center; font-family: var(--fonte); font-size: 20px; color: var(--suave); }
+.letra[aria-expanded="true"] .seta { transform: rotate(90deg); color: var(--destaque); }
+/* M12: nota sob cada botão do arquivo do mestre */
+.arquivo-mestre > div { flex: 1 1 220px; }
+.arquivo-mestre .botao { width: 100%; }
 .grupo-letra > .lista-simples { border-top: 1px solid var(--linha); margin-left: 4px; }
 .grupo-letra > .lista-simples > li:last-child { border-bottom: 0; }
 .lista-simples > li.monstro { flex-wrap: nowrap; }
@@ -229,7 +235,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
 .ini-lista { list-style: none; margin: 0; padding: 0; }
 .ini-linha { padding: 8px 0; border-bottom: 1px solid var(--linha); }
 .ini-cabeca { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.ini-cabeca .nome { flex: 1 1 120px; }
+.ini-cabeca .nome { flex: 1 1 90px; min-width: 0; }   /* v0.4.2: com o "⋯", nome e botões numa linha a 390 px */
 .ordem-n { display: inline-block; min-width: 2.2em; font-family: var(--fonte-num); font-variant-numeric: tabular-nums; color: var(--destaque); }
 .ini-bonus { font-variant-numeric: tabular-nums; color: var(--suave); min-width: 2.5em; }
 .ini-resultado { font-variant-numeric: tabular-nums; }
@@ -276,7 +282,19 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
 .numeros small { font-size: 12px; color: var(--suave); }
 .numeros b { font-family: var(--fonte-num); font-size: 26px; font-variant-numeric: tabular-nums; }
 .numeros b span { font-size: 16px; color: var(--suave); font-weight: 400; }
-.botoes-pv { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+/* v0.4.2 (M1a): "Causar dano com <nome>" na linha inteira; Curar e Editar PV embaixo */
+.botoes-pv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.botoes-pv .dano-com { grid-column: 1 / -1; padding-top: 6px; padding-bottom: 6px; }
+.motivo { margin-top: 6px; }
+/* v0.4.2 (M2): quem está na vez, no topo do painel de outra criatura */
+.vez-faixa { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--linha); }
+.vez-faixa span { font-size: 15px; }
+/* v0.4.2 (M5): ação destrutiva separada das de rotina, contorno marsala */
+.perigo-zona { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--linha); }
+.fim-lista .perigo-zona { margin-top: 16px; }
+.botao.perigo { border-color: var(--destaque); color: var(--destaque); }
+/* v0.4.2 (M3a): o "⋯" do seletor de Vantagem na linha da Iniciativa */
+.ini-mais { min-width: 44px; padding: 0 8px; font-size: 18px; line-height: 1; }
 .ficha-vez h3 { margin: 16px 0 6px; font-size: 15px; }
 .condicoes { list-style: none; margin: 0 0 8px; padding: 0; }
 .condicoes li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; }
@@ -342,7 +360,10 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
 
 /* aba Regras (v0.2.0): grupos da lista, regra como a ficha de consulta, toque no "Veja também", tabelas do livro */
 .lista-simples > li.grupo-regras { display: block; padding: 0; border-bottom: 0; }
-.grupo-regras > h2 { margin: 16px 0 0; padding: 0 4px 4px; border-bottom: 1px solid var(--borda); }
+/* M9 (etapa 5 da auditoria de UX): títulos de grupo mais destacados, com mais espaço antes */
+.grupo-regras > h2 { margin: 28px 0 0; padding: 0 4px 6px; border-bottom: 2px solid var(--destaque); color: var(--destaque); }
+.grupo-regras:first-child > h2 { margin-top: 8px; }
+.grupo-regras > h2 .letra { min-height: 44px; padding: 0; color: inherit; font: inherit; }
 .grupo-regras > .lista-simples > li.monstro.consulta .linha-monstro { min-height: 44px; }
 .ligacao { display: inline; min-height: 0; padding: 0; margin: 0; border: 0; background: none; font: inherit; color: var(--destaque);
   text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
@@ -361,6 +382,11 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
 .lan-link { font-size: 13px; color: var(--suave); overflow-wrap: anywhere; }
 .lan-inimigos .chips { margin: 0; }
 .lan > .botoes { margin-top: 16px; }
+
+/* M11: no celular, o resumo do Grupo não aparece no combate vazio (a aba Grupo está a um toque) */
+.grupo-resumo { display: none; }
+.inicio-colunas { display: flex; flex-direction: column; flex: 1; }
+.inicio-colunas > .inicio-combate { flex: 1; }
 
 /* celular: a vez abre dentro da lista; tablet: ficha ao lado */
 @media (min-width: 700px) {
@@ -382,6 +408,14 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   .folha.lan { max-width: 1040px; }
   .lan-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; align-items: start; }
   .qr { width: 168px; height: 168px; }
+  /* M11 (etapa 5 da auditoria de UX): combate vazio com o Grupo resumido ao lado; folhas na altura do conteúdo e as abas
+     no pé da tela */
+  .tela-inicio > .inicio-combate, .tela-inicio > .inicio-colunas { flex: 0 0 auto; }
+  .tela-inicio > .rodape { margin-top: auto; }
+  .inicio-colunas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 340px); gap: 16px; align-items: start;
+    width: 100%; max-width: 1040px; margin: 0 auto; }
+  .inicio-colunas > .folha { max-width: none; margin: 0; }
+  .grupo-resumo { display: block; }
 }
 /* notebook (A11, escolha do Francisco em 2026-11-23): lista até 560 px, ficha larga com o bloco em duas colunas */
 @media (min-width: 1200px) {
@@ -445,7 +479,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
 // A versão é gravada pelo build.ps1, a partir de VERSAO.txt (e a da Ficha D&D copiada, em M.versaoFicha).
 (function (M) {
   'use strict';
-  M.versao = '0.4.1'; M.versaoFicha = '0.22.0';
+  M.versao = '0.4.4'; M.versaoFicha = '0.22.3';
 })(window.Mestre = window.Mestre || {});
 </script>
 <script>
@@ -10249,6 +10283,8 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
       dano: Math.max(0, 1 + mods.for),
       danoTexto: R.fmtDano(dadoDesarmado, modDesarmado, tipoDesarmado),
       danoCurto: R.fmtDano(dadoDesarmado, modDesarmado, ''),
+      // coluna Dano da aba Ações (UX p3, 0.22.3): sem dado, o resultado ("0"), não a conta "1 − 1 = 0"; a conta fica no detalhe
+      danoColuna: dadoDesarmado === 1 ? String(Math.max(0, 1 + modDesarmado)) : R.fmtDano(dadoDesarmado, modDesarmado, ''),
       comDado: dadoDesarmado !== 1,
       cd: 8 + (monge ? Math.max(mods.for, mods.des) : mods.for) + bp,
       atributo: atrDesarmado, atributoCd: monge && mods.des > mods.for ? 'des' : 'for',
@@ -12771,7 +12807,9 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   E.desfazer = function (e) {
     var item = e.pilha.pop();
     if (!item) return null;
-    restaurarDesfazer(e, item.antes);
+    // M12 (etapa 5 da auditoria de UX): desfazer a abertura do arquivo do mestre volta tudo, também as opções e o nome
+    if (item.o && item.o.tipo === 'abrirArquivo') restaurar(e, item.antes);
+    else restaurarDesfazer(e, item.antes);
     avisar(e);
     return item.o;
   };
@@ -14045,7 +14083,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     { id: 'queda', grupo: 'calculadoras', nome: 'Queda', fonte: lj('374'), tipo: 'queda', verbete: 'queda' },
     { id: 'dano-improvisado', grupo: 'calculadoras', nome: 'Dano improvisado', fonte: lm('254'), tipo: 'improvisado',
       apelidos: 'gravidade armadilha nivel do grupo choque relampago' },
-    { id: 'areia-movedica', grupo: 'calculadoras', nome: 'Areia movediça', fonte: lm('110'), tipo: 'areia',
+    { id: 'areia-movedica', grupo: 'calculadoras', nome: 'Areia movediça', lista: 'Areia movediça (calculadora)', fonte: lm('110'), tipo: 'areia',
       texto: ['Poço de cerca de 3 m × 3 m e, em geral, 3 m de fundo. Quem fica todo coberto pela areia não respira (ver Asfixia).'] },
     // testes e combate
     { id: 'cd-teste', grupo: 'testes', nome: 'CD de um teste', fonte: lj('11'), tipo: 'cd', apelidos: 'classe de dificuldade dificil facil' },
@@ -14068,7 +14106,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
       'A área fica Parcialmente Obscurecida: Desvantagem em Sabedoria (Percepção) pela visão. A chuva forte também apaga chamas expostas e dá Desvantagem em Sabedoria (Percepção) pela audição.'] },
     { id: 'altitude', grupo: 'perigos', nome: 'Altitude elevada', fonte: lm('110'), apelidos: 'montanha', texto: [
       'A 3.000 m ou mais, cada hora de viagem conta como 2 horas no limite de viagem do dia, para quem respira. Aclimata-se em 30 dias ou mais nessa altitude; acima de 6.000 m, só quem é nativo.'] },
-    { id: 'areia-movedica', grupo: 'perigos', ref: true },
+    { id: 'areia-movedica', grupo: 'perigos', ref: true, lista: 'Areia movediça (regra)' },
     { id: 'gelo-escorregadio', grupo: 'perigos', nome: 'Gelo escorregadio', fonte: lm('110'), texto: [
       'É Terreno Difícil. Na primeira vez que se move nele num turno, teste de Destreza (Acrobacia) CD 10 ou fica Caído.'] },
     { id: 'gelo-fino', grupo: 'perigos', nome: 'Gelo fino', fonte: lm('110'), texto: [
@@ -14119,7 +14157,10 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
       'Fio esticado a 7,5 cm do chão derruba os apoios do teto. Perceber o fio: CD 10; qualquer um vê que o teto está ruim. Cortar o fio: Destreza com ferramentas de ladrão CD 15 (com lâmina, com Desvantagem); falhar dispara. Embaixo: salvaguarda de Destreza CD 15, 4d10 Contundente ou metade no sucesso; o chão vira Terreno Difícil.'],
       rolagens: [{ id: 'teto', rotulo: '4d10 Contundente', expr: '4d10', metade: true }] }
   ];
-  K.GRUPOS = [['calculadoras', 'Calculadoras'], ['testes', 'Testes e combate'], ['perigos', 'Perigos'], ['armadilhas', 'Armadilhas'], ['glossario', 'Glossário']];
+  // Etapa 5 da auditoria de UX (M9, OK do Francisco em 2026-12-09): Condições primeiro (aberto); Perigos e Armadilhas
+  // recolhidos na tela (K.RECOLHIDOS)
+  K.GRUPOS = [['condicoes', 'Condições'], ['calculadoras', 'Calculadoras'], ['testes', 'Testes e combate'], ['perigos', 'Perigos'], ['armadilhas', 'Armadilhas'], ['glossario', 'Glossário']];
+  K.RECOLHIDOS = { perigos: true, armadilhas: true };
 
   // ---------- índice (tópicos + glossário do LJ 2024) ----------
   function semAcento(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
@@ -14147,7 +14188,13 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   K.verbete = function (id) { montar(); var x = porId['g:' + id]; return x ? x.glossario : null; };
   K.doGrupo = function (g) {
     montar();
-    return K.TOPICOS.filter(function (t) { return t.grupo === g; }).map(function (t) { return porId[t.id]; });
+    // Condições: as do glossário (etiqueta "condição"), sem repetir a etiqueta na lista
+    if (g === 'condicoes') return glossario.filter(function (x) { return x.etiqueta === 'condição'; })
+      .map(function (x) { return Object.assign({}, x, { semEtiqueta: true }); });
+    // a referência (ref) a um tópico de outro grupo pode ter nome de lista próprio (Areia movediça)
+    return K.TOPICOS.filter(function (t) { return t.grupo === g; }).map(function (t) {
+      return t.ref && t.lista ? Object.assign({}, porId[t.id], { lista: t.lista }) : porId[t.id];
+    });
   };
   // Verbete pelo nome (o "Veja também “X”" do glossário): verbete, condição ou ação
   K.peloNome = function (nome) {
@@ -15539,6 +15586,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     afundou: function (cm) { return 'Afundou ' + cm + ' cm'; }, zerar: 'Zerar',
     sair: function (cd) { return 'Sair (se não estiver todo coberto): ação e teste de Força CD ' + cd; },   // LM p. 110 (OK do Francisco na E4)
     verbetes: function (n) { return n + (n === 1 ? ' verbete' : ' verbetes'); },   // letras como as do Adicionar inimigos ("12 fichas")
+    grupoRecolhido: function (nome, n) { return nome + ' (' + n + ')'; },   // M9: "Perigos (14)", recolhido até o toque
     puxar: function (cd) { return 'Puxar quem está dentro (ao alcance): ação e teste de Força CD ' + cd; },
     dificuldade: 'Dificuldade', cd: 'CD', cobertura: 'Cobertura', efeito: 'Efeito no alvo',
     COBERTURA: [['Parcial', '+2 na CA e nas salvaguardas de Destreza'], ['Três Quartos', '+5 na CA e nas salvaguardas de Destreza'], ['Total', 'não pode ser alvo direto']],
@@ -15607,6 +15655,8 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     if (de && ate && ordem.indexOf(de) > ordem.indexOf(ate)) { var t = de; de = ate; ate = t; }
     return de && ate ? (de === ate ? 'ND ' + de : 'ND ' + de + ' a ' + ate) : de ? 'ND ' + de + ' ou mais' : 'ND até ' + ate;
   };
+  // v0.4.2 (M1d): motivo dos botões apagados no painel de quem morreu ("morreu" vale para qualquer gênero)
+  T.morreu = function (nome) { return nome + ' morreu.'; };
   T.adicionado = function (nome, qtd) { return 'Adicionado: ' + nome + (qtd > 1 ? ' (' + qtd + ')' : '') + '.'; };
 
   // ---------- condições ----------
@@ -15618,7 +15668,10 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   T.duracao = function (e, k) {
     var du = k.duracao || {}, partes = [];
     if (k.cond === 'exaustao') partes.push('Exaustão: nível ' + k.nivel + ', −' + C.EXAUSTAO_D20 * k.nivel + ' nos Testes de D20');
-    if (du.rodadas) partes.push('mais ' + du.restante + (du.restante === 1 ? ' rodada' : ' rodadas') + ', conta no turno de ' + nomeDe(e, du.de));
+    // v0.4.2 (auditoria de UX, M4a, OK dele): a contagem cai no começo do turno de quem conta e acaba em 0
+    // (combate.js, inicioDoTurno); 0 só numa condição reposta pelo Desfazer: acaba no próximo turno
+    if (du.rodadas) partes.push(du.restante > 1 ? 'acaba no começo do ' + du.restante + 'º turno de ' + nomeDe(e, du.de) + ' a partir de agora' :
+      'acaba no começo do próximo turno de ' + nomeDe(e, du.de));
     if (du.ateFimDe) partes.push('até o fim do próximo turno de ' + nomeDe(e, du.ateFimDe));
     if (du.ateInicioDe) partes.push('até o começo do próximo turno de ' + nomeDe(e, du.ateInicioDe));
     if (du.sg) partes.push('salvaguarda de ' + T.ATRIBUTO[du.sg.atributo] + ' CD ' + du.sg.cd + ' no fim de cada turno');
@@ -15733,6 +15786,23 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   T.DEFESA_MANUAL = [['', 'Sem defesa'], ['resistencia', 'Resistência'], ['vulnerabilidade', 'Vulnerabilidade'], ['imunidade', 'Imunidade']];
   T.defesaContraTipo = function (tipo) { return 'Defesa contra ' + tipo; };
 
+  // ---------- etapa 5 da auditoria de UX (M6, M7, M12; textos mostrados ao Francisco antes do build) ----------
+  T.INICIO = {
+    explica: 'Um combate junta o grupo e os monstros na ordem de iniciativa.',
+    grupoVazio: 'O grupo está vazio: comece pelo Grupo ou abra a Mesa.',
+    irAoGrupo: 'Ir ao Grupo'
+  };
+  T.GRUPO = {
+    vazio: 'Nenhum jogador. Abra o arquivo salvo pela ficha ou digite.',
+    vazioNota: 'Os jogadores do grupo entram no combate com PV e CA. Também entram pela Ficha, com a Mesa aberta.'
+  };
+  // v0.4.4 (P3 da auditoria de UX, ME5b; texto com o OK do Francisco): nota do empate de Iniciativa
+  T.EMPATE = 'Empate: vai antes o maior bônus de Iniciativa; depois, quem entrou primeiro.';
+  T.AJUSTES = {
+    salvarNota: 'Salva o grupo e o combate, com os monstros criados nele.',
+    abrirNota: 'Substitui o grupo e o combate atuais.'
+  };
+
   // ---------- mensagens fixas ----------
   T.MSG = {
     guardarFalhou: 'Não foi possível guardar no aparelho. Salve o arquivo do mestre.',
@@ -15754,18 +15824,19 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   // ---------- H2: aba Lan (TELA_LAN_H2.md, L1–L21, OK do Francisco em 2026-11-25) ----------
   T.nomeCondicao = function (id) { return (C.condicoes().filter(function (k) { return k.id === id; })[0] || { nome: id }).nome; };
   T.LAN = {
-    aba: 'Lan',
-    titulo: 'Mesa conectada',
+    // etapa 5 da auditoria de UX (D2, M8; OK do Francisco em 2026-12-09): aba "Mesa"; o título diz o estado
+    aba: 'Mesa',
+    titulo: 'Mesa fechada',
+    aberta: function (cod) { return 'Mesa aberta: código ' + cod; },
     explica: 'Os jogadores entram pela Ficha D&D, veem o combate e mandam o PV e as condições deles. Sem internet, o app segue sozinho.',
     abrir: 'Abrir a mesa',
     abrindo: 'Abrindo a mesa…',
     erro: { 'sem-rede': 'Não deu para abrir a mesa: sem internet.', negado: 'Não deu para abrir a mesa: o banco recusou (regras do Firebase).' },
     erroOutro: 'Não deu para abrir a mesa.',
     tentar: 'Tentar de novo',
-    mesa: 'Mesa',
     ligada: 'ligada',
     semRede: 'sem internet: o que mudar vai quando a rede voltar',
-    instrucao: 'Na Ficha D&D, aba Lan: digite o código ou leia o QR.',
+    instrucao: 'Na Ficha D&D, aba Mesa: digite o código ou leia o QR.',
     jogadores: 'Jogadores na mesa',
     ninguem: 'Ninguém entrou ainda.',
     naMesa: 'na mesa',
@@ -15859,12 +15930,12 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     var cb = e.combate, ult = E.ultimo(e), item = e.pilha[e.pilha.length - 1], desc = item ? T.desfazer(e, item) : '';
     var titulo = !cb ? 'Mestre D&amp;D' : cb.fase === 'preparo' ? 'Iniciativa' : 'Rodada <b>' + cb.rodada + '</b>';
     return '<header class="topo"><div class="topo-titulo"><p class="encontro">' + esc(cb ? cb.nome : '') + '</p><p class="rodada">' + titulo + '</p></div>' +
-      '<div class="topo-botoes">' + botao('desfazer', 'Desfazer', (ult ? ' aria-label="Desfazer: ' + esc(desc) + '"' : ' disabled'), 'leve') +
+      '<div class="topo-botoes">' + botao('desfazer', 'Desfazer', (ult ? ' aria-label="Desfazer: ' + esc(desc) + '"' : ' disabled title="Nada para desfazer" aria-label="Nada para desfazer"'), 'leve') +
       '<button type="button" class="engrenagem" data-a="ajustes" aria-label="Ajustes"' + (ui.ajustes ? ' aria-current="page"' : '') + '>' + ENGRENAGEM + '</button>' +
       '</div></header>' + (ult ? '<p class="ultimo">Último: ' + esc(desc) + '</p>' : '');
   }
   // Abas embaixo em todas as larguras (N1); com os Ajustes abertos nenhuma fica marcada (a engrenagem fica)
-  V.ABAS = [['combate', 'Combate'], ['grupo', 'Grupo'], ['monstros', 'Monstros'], ['regras', 'Regras'], ['lan', 'Lan']];   // Regras: v0.2.0; Lan: H2
+  V.ABAS = [['combate', 'Combate'], ['grupo', 'Grupo'], ['monstros', 'Monstros'], ['regras', 'Regras'], ['lan', T.LAN.aba]];   // Regras: v0.2.0; Lan: H2 ("Mesa" desde a 0.4.3, D2)
   function abas(ui) {
     return '<nav class="abas-app" aria-label="Abas">' + V.ABAS.map(function (a) {
       return '<button type="button" data-a="aba" data-v="' + a[0] + '"' + (!ui.ajustes && ui.aba === a[0] ? ' aria-current="page"' : '') + '>' + esc(a[1]) + '</button>';
@@ -15875,7 +15946,9 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     return '<section class="folha ajustes"><h1>Ajustes</h1>' +
       '<label class="caixa"><input type="checkbox" data-a="ini-fixa"' + (e.opcoes.iniciativaFixa ? ' checked' : '') +
       '> Iniciativa fixa dos monstros (10 + bônus, LJ p. 370)</label>' +
-      '<div class="botoes">' + botao('salvar-arquivo', 'Salvar arquivo do mestre', '', 'leve') + botao('abrir-arquivo', 'Abrir arquivo do mestre', '', 'leve') + '</div>' +
+      // M12 (etapa 5 da auditoria de UX): cada botão diz o que guarda ou o que substitui
+      '<div class="botoes arquivo-mestre"><div>' + botao('salvar-arquivo', 'Salvar arquivo do mestre', '', 'leve') + '<p class="nota">' + esc(T.AJUSTES.salvarNota) + '</p></div>' +
+      '<div>' + botao('abrir-arquivo', 'Abrir arquivo do mestre', '', 'leve') + '<p class="nota">' + esc(T.AJUSTES.abrirNota) + '</p></div></div>' +
       '<p class="versao">Versão ' + esc(M.versao) + '</p>' +
       // atalhos (A12): a lista só com teclado físico e tela de notebook
       (ui.teclado ? '<p class="versao teclado">' + esc(T.MSG.teclado) + '</p>' : '') + '</section>';
@@ -15900,7 +15973,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     if ((a.tipo === 'pedirSalvaguarda' && !a.falhaAutomatica) || a.tipo === 'concentracao') {
       // C4: Normal/Vantagem/Desvantagem antes do Rolar (D3), no sugerido pela condição; Ignorar tira o pedido (D2)
       var h = '<div class="botoes"><select class="solto" data-a="f-sg-modo"' + d + ' aria-label="Normal, Vantagem ou Desvantagem">' +
-        opcoes(T.MODOS, V.modoDoAviso(e, item)) + '</select>' + botao('f-sg-rolar', 'Rolar', d) + botao('f-sg-dig', 'Digitar', d, 'leve') +
+        opcoes(T.MODOS, V.modoDoAviso(e, item)) + '</select>' + botao('f-sg-rolar', 'Rolar', d) + botao('f-sg-dig', 'Digitar', d) +
         botao('f-sg-passou', 'Passou', d, 'leve') + botao('f-sg-falhou', 'Falhou', d, 'leve') + botao('f-ignorar', 'Ignorar', d, 'leve') + '</div>';
       if (item.dig) h += '<div class="campos" data-form>' + campo('d20', 'type="number" inputmode="numeric" data-f="d20"', '') +
         botao('f-sg-por', 'Pôr', d) + botao('f-sg-cancelar', 'Cancelar', d, 'leve') + '</div>';
@@ -15927,11 +16000,20 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     return html ? '<ul class="faixa" aria-live="polite">' + html + '</ul>' : '';
   }
   // ---------- início, grupo, resumo, busca ----------
+  // Etapa 5 da auditoria de UX (M6, M11; OK do Francisco em 2026-12-09): o combate vazio diz o que é um combate e, com o
+  // grupo vazio, por onde começar; do tablet para cima, o Grupo resumido fica ao lado e a folha tem a altura do conteúdo
   function inicio(e) {
-    var r = e.ultimoResumo;
-    return '<section class="folha"><p>Nenhum combate aberto.</p><div class="botoes">' + botao('novo-combate', 'Novo combate', '', 'primario') + '</div>' +
+    var r = e.ultimoResumo, TI = T.INICIO;
+    var h = '<section class="folha inicio-combate"><p>Nenhum combate aberto.</p><p class="nota">' + esc(TI.explica) + '</p>' +
+      (e.grupo.length ? '' : '<p class="nota" id="inicio-grupo-vazio">' + esc(TI.grupoVazio) + ' ' + botao('aba', TI.irAoGrupo, ' data-v="grupo"', 'leve') + '</p>') +
+      '<div class="botoes">' + botao('novo-combate', 'Novo combate', '', 'primario') + '</div>' +
       (r ? '<p>Último combate: ' + esc((r.nome ? r.nome + ', ' : '') + r.rodadas + (r.rodadas === 1 ? ' rodada' : ' rodadas')) + ' ' +
         botao('ver-resumo', 'Ver resumo', '', 'leve') + '</p>' : '') + '</section>';
+    if (!e.grupo.length) return h;
+    return '<div class="inicio-colunas">' + h + '<section class="folha grupo-resumo" aria-label="Grupo"><h2>Grupo</h2><ul class="lista-simples">' +
+      e.grupo.map(function (j) {
+        return '<li><div class="dados"><b>' + esc(j.nome) + '</b><small>' + esc('CA ' + num(j.ca) + (j.forma ? ' (' + j.forma + ')' : '') + ' · PV ' + num(j.pv) + '/' + num(j.pvMax)) + '</small></div></li>';
+      }).join('') + '</ul></section></div>';
   }
   // v0.3.1 (Francisco, 2026-11-25): Editar com "Confirmar" (Digitar personagem novo segue "Pôr"); da ficha ou da mesa, só
   // CA, PV máximo e PV atual (G.soCaEPv)
@@ -15950,7 +16032,8 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   }
   function grupo(e, ui) {
     var h = '<section class="folha"><h1>Grupo</h1>';
-    if (!e.grupo.length) h += '<p>Nenhum jogador. Abra o arquivo salvo pela ficha ou digite.</p>';
+    // M7 (etapa 5 da auditoria de UX): o grupo vazio diz para que serve; o Descanso Longo só com jogador no grupo
+    if (!e.grupo.length) h += '<p>' + esc(T.GRUPO.vazio) + '</p><p class="nota" id="grupo-vazio-nota">' + esc(T.GRUPO.vazioNota) + '</p>';
     else h += '<ul class="lista-simples">' + e.grupo.map(function (j) {
       // com o combate aberto, PV e Morto são os da linha do combate (C4: o Grupo edita o que está valendo)
       var c = C.combatenteDoGrupo(e, j.id), v = c ? Object.assign({}, j, { pv: c.pv, pvMax: c.pvMax, morto: c.morto }) : j;
@@ -15972,9 +16055,9 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
       return linha + (ui.grupoForm && ui.grupoForm.id === j.id ? '<li>' + formJogador(v, ui.grupoErro) + '</li>' : '');
     }).join('') + '</ul>';
     if (ui.grupoForm && !ui.grupoForm.id) h += formJogador(null, ui.grupoErro);
-    h += '<div class="botoes">' + botao('g-abrir-arquivo', 'Abrir arquivo da ficha') + botao('g-digitar', 'Digitar personagem', '', 'leve') +
-      botao('g-descanso', 'Descanso Longo', e.combate ? ' disabled' : '', 'leve') + '</div>';
-    if (e.combate) h += '<p class="nota">' + esc(T.MSG.descansoComCombate) + '</p>';
+    h += '<div class="botoes">' + botao('g-abrir-arquivo', 'Abrir arquivo da ficha', '', 'leve') + botao('g-digitar', 'Digitar personagem', '', 'leve') +
+      (e.grupo.length ? botao('g-descanso', 'Descanso Longo', e.combate ? ' disabled' : '', 'leve') : '') + '</div>';
+    if (e.combate && e.grupo.length) h += '<p class="nota">' + esc(T.MSG.descansoComCombate) + '</p>';
     return h + '</section>';
   }
   function naMesa(ui, uid) {
@@ -16023,7 +16106,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
           return '<li><div class="dados">' + esc(T.nomeC(c)) + '</div>' + chips('lan-liberar', c.id, function (k) { return lb[k]; }) + '</li>';
         }).join('') + '</ul>';
     }
-    return '<section class="folha lan"><div class="lan-topo"><h1>' + esc(TL.mesa) + ' <span class="lan-codigo">' + esc(cod) + '</span></h1>' +
+    return '<section class="folha lan"><div class="lan-topo"><h1>' + esc(TL.aberta('')) + '<span class="lan-codigo">' + esc(cod) + '</span></h1>' +
       '<p class="nota">' + esc(l.ligado ? TL.ligada : TL.semRede) + '</p></div>' +
       '<div class="lan-colunas"><div>' + entrada + jog + '</div><div>' + ini + '</div></div>' +
       '<div class="botoes">' + botao('lan-nova', TL.nova, '', 'leve') + botao('lan-fechar', TL.fechar, '', 'leve') + '</div></section>';
@@ -16100,7 +16183,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
       return F.criaturas.porLetra(emOrdem(base)).map(function (g) {
         var aberta = !!letras[g.letra], k = g.linhas.length;
         return '<li class="grupo-letra"><button type="button" class="letra" data-a="busca-letra" data-l="' + esc(g.letra) + '" aria-expanded="' + aberta + '">' +
-          esc(g.letra) + ' <small>' + k + (k === 1 ? ' ficha' : ' fichas') + '</small></button>' +
+          esc(g.letra) + ' <small>' + k + (k === 1 ? ' ficha' : ' fichas') + '</small><span class="seta" aria-hidden="true">›</span></button>' +
           (aberta ? '<ul class="lista-simples">' + g.linhas.map(linha).join('') + '</ul>' : '') + '</li>';
       }).join('');
     }
@@ -16222,9 +16305,13 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   function nomeNaOrdem(c, n) { return (n ? '<span class="ordem-n">' + n + 'º</span> ' : '') + esc(T.nomeC(c)); }
   function linhaIniciativa(e, ui, c, n) {
     var id = c.id, modo = ui.modo[id] || C.modoSugerido(e, id), b = C.bonusIniciativa(e, id);
+    // v0.4.2 (auditoria de UX, M3a, OK dele): o seletor de Vantagem fica atrás do "⋯"; abre sozinho fora do Normal
+    var seletor = modo !== 'normal' || ui.modoAberto[id] ?
+      '<select class="solto" data-a="modo"' + dataId(id) + ' aria-label="Normal, Vantagem ou Desvantagem">' + opcoes(T.MODOS, modo) + '</select>' :
+      botao('ini-mais', '⋯', dataId(id) + ' aria-label="Vantagem ou Desvantagem"', 'leve ini-mais');
     var h = '<li class="ini-linha"' + dataId(id) + '><div class="ini-cabeca"><b class="nome">' + nomeNaOrdem(c, n) + '</b><span class="ini-bonus">' + T.mod(b) + '</span>' +
-      '<select class="solto" data-a="modo"' + dataId(id) + ' aria-label="Normal, Vantagem ou Desvantagem">' + opcoes(T.MODOS, modo) + '</select>' +
-      botao('ini-rolar', 'Rolar', dataId(id)) + botao('ini-dig', 'Digitar', dataId(id), 'leve') +
+      seletor +
+      botao('ini-rolar', 'Rolar', dataId(id)) + botao('ini-dig', 'Digitar', dataId(id)) +
       '<span class="ini-resultado">' + T.iniciativa(c.iniciativa, b) + '</span>';
     // empate sem setas (pedido do Francisco, 2026-11-23): fica o desempate do motor (maior bônus, depois quem entrou antes)
     h += '</div>';
@@ -16249,12 +16336,20 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     return (p.iniciativa.length ? '<p class="nota">Falta Iniciativa: ' + esc(n(p.iniciativa)) + '.</p>' : '') +
       (p.pv.length ? '<p class="nota">Falta PV: ' + esc(n(p.pv)) + '.</p>' : '');
   }
+  // v0.4.4 (ME5b): nota só quando há empate na ordem; sem empate, nada
+  function notaEmpate(e) { return C.empates(e).length ? '<p class="nota" id="nota-empate">' + esc(T.EMPATE) + '</p>' : ''; }
   function iniciativa(e, ui) {
-    var cb = e.combate, ord = C.ordem(e), sem = cb.combatentes.filter(function (c) { return !c.iniciativa; });
-    var p = C.pendencias(e), pode = cb.combatentes.length && !p.iniciativa.length && !p.pv.length;
+    var ord = C.ordem(e), sem = e.combate.combatentes.filter(function (c) { return !c.iniciativa; });
     return '<section class="folha"><h1>Iniciativa</h1><div class="botoes">' + botao('rolar-todos', 'Rolar todos os monstros', '', 'leve') + '</div>' +
-      linhasIniciativa(e, ui, ord.concat(sem)) + faltas(e) +
-      '<div class="botoes">' + botao('voltar-novo', 'Voltar', '', 'leve') + botao('comecar', 'Começar combate', pode ? '' : ' disabled', 'primario') + '</div></section>';
+      linhasIniciativa(e, ui, ord.concat(sem)) + notaEmpate(e) + faltas(e) +
+      '<div class="botoes">' + botao('voltar-novo', 'Voltar', '', 'leve') + '</div></section>';
+  }
+  // v0.4.2 (M3b): "Começar combate" preso no rodapé, como o "Próximo", com quantos faltam embaixo
+  function barraIniciativa(e) {
+    var cb = e.combate, p = C.pendencias(e), faltam = p.iniciativa.concat(p.pv.filter(function (id) { return p.iniciativa.indexOf(id) < 0; })).length;
+    var pode = cb.combatentes.length && !faltam;
+    return '<footer class="barra">' + '<div class="proximo">' + botao('comecar', 'Começar combate', pode ? '' : ' disabled', 'primario') +
+      '<small>' + (faltam ? 'faltam ' + faltam : cb.combatentes.length ? 'todos prontos' : '&nbsp;') + '</small></div></footer>';
   }
 
   // ---------- combate: lista, ficha, barra ----------
@@ -16304,7 +16399,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   V.bonusAtaque = function (e, c, bonus) { return C.bonusAtaque(e, c.id, bonus); };
   function seletorAtaque(e, ui, dono, c) {
     var modo = V.modoAtaque(e, ui, dono, c), sug = T.sugestaoAtaque(C.modoAtaqueSugerido(e, c.id));
-    return '<div class="modo-ataque"><span>Ataques da vez:</span><span class="par">' + T.MODOS.map(function (m) {
+    return '<div class="modo-ataque"><span>Ataques de ' + esc(T.nomeC(c)) + ':</span><span class="par">' + T.MODOS.map(function (m) {
       return botao('at-modo', m[1], ' data-dono="' + esc(dono) + '" data-v="' + m[0] + '" aria-pressed="' + (modo === m[0]) + '"', 'leve');
     }).join('') + '</span></div>' + (sug ? '<p class="nota">' + esc(sug) + '</p>' : '');
   }
@@ -16312,7 +16407,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     var x = V.chaveAtaque(dono, s, k), st = ui.ataques[x] || {}, dx = ' data-x="' + esc(x) + '"';
     var h = '<div class="ataque"><div class="ataque-linha"><span class="ataque-resumo">' +
       esc(T.resumoAtaque(a, V.bonusAtaque(e, c, a.bonus), C.exaustaoNoD20(e, c.id))) + '</span>' +
-      '<span class="botoes">' + botao('at-rolar', 'Rolar', dx) + botao('at-dig', 'Digitar', dx, 'leve') + '</span></div>';
+      '<span class="botoes">' + botao('at-rolar', 'Rolar', dx) + botao('at-dig', 'Digitar', dx) + '</span></div>';
     if (st.dig) {
       h += '<div class="campos" data-form>' + campo('d20 que vale', 'type="number" inputmode="numeric" data-f="d20"', '') +
         a.partes.map(function (p, i) {
@@ -16369,7 +16464,8 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
 
   function fichaHtml(e, ui, c) {
     var cb = e.combate, vez = cb.vez === c.id, f = ficha(c), id = c.id, h = '<div class="ficha-vez">';
-    if (ui.tablet && cb.vez && !vez) h += botao('voltar-vez', 'Voltar à vez', '', 'leve voltar-vez');
+    // v0.4.2 (M2): com outra criatura aberta, "Vez de …" e "Voltar à vez" no topo, no tablet e no celular
+    if (cb.vez && !vez) h += '<div class="vez-faixa"><span>Vez de <b>' + esc(T.nomeC(C.porId(e, cb.vez))) + '</b></span>' + botao('voltar-vez', 'Voltar à vez', '', 'leve') + '</div>';
     var img = c.tipo === 'monstro' && c.ref ? F.criaturas.miniatura(c.ref) : null;
     var doGrupo = c.tipo === 'jogador' && c.ref ? G.porId(e, c.ref) : null;
     h += '<div class="vez-cabeca">' + (img ? '<img class="retrato" alt="" src="' + img + '">' : '') + '<div>' + (vez ? '<p class="sobre">Vez de</p>' : '') +
@@ -16377,8 +16473,10 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
       (doGrupo && doGrupo.linha ? '<p class="tipo">' + esc(doGrupo.linha) + '</p>' : '') + '</div></div>';
     h += '<div class="numeros"><div><small>CA</small><b>' + num(c.ca) + '</b></div><div><small>PV</small><b>' + num(c.pv) + '<span>/' + num(c.pvMax) + '</span></b></div>' +
       '<div><small>Percepção Passiva</small><b>' + num(c.percepcao) + '</b></div></div>';
-    h += '<div class="botoes-pv">' + botao('f-dano', 'Causar dano', dataId(id) + (c.morto ? ' disabled' : '')) +
-      botao('f-curar', 'Curar', dataId(id) + (c.morto ? ' disabled' : '')) + botao('f-editar-pv', 'Editar PV', dataId(id), 'leve') + '</div>';
+    // v0.4.2 (M1a, M1d): a criatura aberta é quem causa o dano (sai dos alvos); morta, o motivo dos botões apagados
+    h += '<div class="botoes-pv">' + botao('f-dano', 'Causar dano com ' + T.nomeC(c), dataId(id) + (c.morto ? ' disabled' : ''), 'dano-com') +
+      botao('f-curar', 'Curar', dataId(id) + (c.morto ? ' disabled' : '')) + botao('f-editar-pv', 'Editar PV', dataId(id), 'leve') + '</div>' +
+      (c.morto ? '<p class="nota motivo">' + esc(T.morreu(T.nomeC(c))) + '</p>' : '');
     if (ui.editarPv === id) {
       h += '<div class="campos" data-form>' + campo('PV', 'type="number" inputmode="numeric" data-f="pv"', c.pv) +
         campo('PV máximo', 'type="number" inputmode="numeric" data-f="pvMax"', c.pvMax) + campo('PV temporários', 'type="number" inputmode="numeric" data-f="pvTemp"', c.pvTemp) +
@@ -16387,7 +16485,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     // Salvaguardas contra Morte (C4 D1, LJ p. 29): Rolar e Digitar lado a lado (REGRAS 2.3), Sucesso e Falha à mão
     if (C.rolaContraMorte(c)) {
       h += '<h3>' + esc(T.CONTRA_MORTE) + '</h3><p class="texto">' + esc(T.contagemMorte(C.contagemMorte(c))) + '</p>' +
-        '<div class="botoes">' + botao('m-rolar', 'Rolar', dataId(id)) + botao('m-dig', 'Digitar', dataId(id), 'leve') +
+        '<div class="botoes">' + botao('m-rolar', 'Rolar', dataId(id)) + botao('m-dig', 'Digitar', dataId(id)) +
         botao('m-sucesso', 'Sucesso', dataId(id), 'leve') + botao('m-falha', 'Falha', dataId(id), 'leve') + '</div>';
       if (ui.dig === 'morte:' + id) h += '<div class="campos" data-form>' + campo('d20', 'type="number" inputmode="numeric" data-f="d20"', '') +
         botao('m-por', 'Pôr', dataId(id)) + botao('ini-cancelar', 'Cancelar', '', 'leve') + '</div>' +
@@ -16410,20 +16508,21 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     if (f) h += blocoHtml(e, ui, f, id, c);
     if (c.tipo === 'monstro') h += '<label class="caixa"><input type="checkbox" data-a="como-personagem"' + dataId(id) + (c.comoPersonagem ? ' checked' : '') +
       '> Tratar como personagem (cai Inconsciente com 0 PV, LJ p. 28)</label>';
-    return h + '<div class="botoes">' + botao('tirar-combate', 'Tirar do combate', dataId(id), 'leve') + '</div></div>';
+    // v0.4.2 (M5b): ação destrutiva separada das de rotina; sem confirmação (o Desfazer mostra "tirar …")
+    return h + '<div class="botoes perigo-zona">' + botao('tirar-combate', 'Tirar ' + T.nomeC(c) + ' do combate', dataId(id), 'leve perigo') + '</div></div>';
   }
   function combate(e, ui) {
     var cb = e.combate, ord = C.ordem(e), sem = cb.combatentes.filter(function (c) { return !c.iniciativa; });
     var aberto = ui.aberto && C.porId(e, ui.aberto) && C.porId(e, ui.aberto).iniciativa ? ui.aberto : cb.vez;
     var h = '<div class="corpo"><section class="ordem" aria-label="Ordem de Iniciativa">';
     if (sem.length) h += '<div class="falta-ini">' + faltas(e) + linhasIniciativa(e, ui, sem) + '</div>';
-    h += '<ol>' + ord.map(function (c) {
+    h += notaEmpate(e) + '<ol>' + ord.map(function (c) {
       var linha = linhaCombate(e, c, c.id === cb.vez, c.id === aberto);
       return linha + (!ui.tablet && c.id === aberto ? '<li class="detalhe-celular">' + fichaHtml(e, ui, c) + '</li>' : '');
     }).join('') + '</ol>';
     // fim da lista (N3, N4): quem entra aparece em cima pedindo Iniciativa; Encerrar pede confirmação
     h += '<div class="fim-lista"><div class="botoes">' + botao('por-monstros', 'Adicionar inimigos', '', 'leve') + botao('por-jogador', 'Pôr jogador', '', 'leve') + '</div>' +
-      '<div class="botoes">' + botao('encerrar', 'Encerrar combate', '', 'leve') + '</div></div></section>';
+      '<div class="botoes perigo-zona">' + botao('encerrar', 'Encerrar combate', '', 'leve perigo') + '</div></div></section>';   // v0.4.2 (M5a)
     var ca = aberto ? C.porId(e, aberto) : null;
     if (ui.tablet) h += '<section class="detalhe-tablet" aria-label="' + esc(ca ? T.nomeC(ca) : '') + '">' + (ca ? fichaHtml(e, ui, ca) : '') + '</section>';
     return h + '</div>';
@@ -16431,7 +16530,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   // Barra do combate: só na aba Combate, logo acima das abas
   function barra(e, ui) {
     var depois = e.combate.vez ? C.quemDepois(e) : null;
-    return '<footer class="barra">' + botao('barra-dano', 'Causar dano') + '<div class="proximo">' + botao('proximo', 'Próximo', ui.teclado ? ' aria-label="Próximo (tecla P)"' : '', 'primario') +
+    return '<footer class="barra">' + botao('barra-dano', 'Causar dano a…') + '<div class="proximo">' + botao('proximo', 'Próximo', ui.teclado ? ' aria-label="Próximo (tecla P)"' : '', 'primario') +
       '<small>' + (depois ? 'depois: ' + esc(T.nomeC(C.porId(e, depois))) : '&nbsp;') + '</small></div></footer>';
   }
 
@@ -16461,6 +16560,9 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     // cura: Cura ou PV temporários (C4 D4), as duas sem crítico, sem Tipo, sem Salvaguarda e sem Inteiro/Metade
     var j = ui.janela, temp = j.aba === 'temp', cura = j.aba === 'cura' || temp, at = j.ataque;
     var h = '<h2>' + esc(temp ? T.PV_TEMP : cura ? 'Curar' : 'Causar dano') + '</h2>';
+    // v0.4.2 (M1c): aberta pelo painel, diz quem causa
+    var de = !cura && !at && j.de ? C.porId(e, j.de) : null;
+    if (de) h += '<p class="sobre">De: ' + esc(T.nomeC(de)) + '</p>';
     if (at) {
       // aberta por "Causar em…" (A5): o dano já rolado do ataque, sem abas, sem campo Dados e sem Tipo
       h += '<p class="sobre">' + esc(at.titulo) + '</p><p class="resultado-dado">Dano do ataque: ' + T.danoDoAtaque(at.partes) + '</p>';
@@ -16469,7 +16571,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
         botao('j-aba', 'Cura', ' data-v="cura" aria-pressed="' + (j.aba === 'cura') + '"', 'leve') +
         botao('j-aba', T.PV_TEMP, ' data-v="temp" aria-pressed="' + temp + '"', 'leve') + '</div>';
       h += '<div class="campos">' + campo('Dados', 'type="text" data-j="expr" autocomplete="off" autocapitalize="off" spellcheck="false"', j.expr) +
-        botao('j-rolar', 'Rolar') + botao('j-dig', 'Digitar', '', 'leve') + '</div>';
+        botao('j-rolar', 'Rolar') + botao('j-dig', 'Digitar') + '</div>';
       if (j.dig) h += '<div class="campos" data-form>' + campo('Soma dos dados', 'type="number" inputmode="numeric" data-f="soma"', '') +
         botao('j-dig-por', 'Pôr') + botao('j-dig-cancelar', 'Cancelar', '', 'leve') + '</div>';
       if (j.rolagem) h += '<p class="resultado-dado">= ' + T.dano(j.rolagem) + '</p>';
@@ -16631,7 +16733,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     var st = ui.rol[chave] || {};
     var h = '<div class="ataque"' + parte + '><div class="ataque-linha"><span class="ataque-resumo">' + esc(s.rotulo) + '</span>';
     if (!s.expr && s.tipo !== 'd20') return h + '</div></div>';
-    h += '<span class="botoes">' + botao('rg-rolar', 'Rolar', dk) + botao('rg-dig', 'Digitar', dk, 'leve') + '</span></div>';
+    h += '<span class="botoes">' + botao('rg-rolar', 'Rolar', dk) + botao('rg-dig', 'Digitar', dk) + '</span></div>';
     if (st.dig) {
       var campos = '';
       var vs = st.v || {}, vd = function (f) { return vs[f] !== undefined ? vs[f] : ''; };
@@ -16703,7 +16805,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     var id = K.idFinal(item.id);
     return '<li class="monstro consulta"><button type="button" class="linha-monstro" data-a="regra-abrir" data-id="' + esc(id) + '"' +
       (aberta === id ? ' aria-current="true"' : '') + '><span class="dados"><b>' + esc(item.lista || item.nome) + '</b>' +
-      (item.etiqueta && item.glossario ? ' <span class="etiqueta">' + esc(item.etiqueta) + '</span>' : '') + '</span></button></li>';
+      (item.etiqueta && item.glossario && !item.semEtiqueta ? ' <span class="etiqueta">' + esc(item.etiqueta) + '</span>' : '') + '</span></button></li>';
   }
   V.resultadosRegras = function (e, ui) {
     var t = String(ui.regBusca || '').trim(), aberta = ui.regra;
@@ -16711,9 +16813,13 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
       var achados = K.buscar(t);
       return achados.length ? achados.map(function (x) { return linhaRegra(x, aberta); }).join('') : '<li><p>' + esc(TR.nada(t)) + '</p></li>';
     }
+    // M9: Perigos e Armadilhas recolhidos (K.RECOLHIDOS); o toque no título abre (ui.regGrupos)
     var h = K.GRUPOS.filter(function (g) { return g[0] !== 'glossario'; }).map(function (g) {
-      return '<li class="grupo-regras"><h2>' + esc(g[1]) + '</h2><ul class="lista-simples">' +
-        K.doGrupo(g[0]).map(function (x) { return linhaRegra(x, aberta); }).join('') + '</ul></li>';
+      var itens = K.doGrupo(g[0]), lista = '<ul class="lista-simples">' + itens.map(function (x) { return linhaRegra(x, aberta); }).join('') + '</ul>';
+      if (!K.RECOLHIDOS[g[0]]) return '<li class="grupo-regras" data-grupo="' + esc(g[0]) + '"><h2>' + esc(g[1]) + '</h2>' + lista + '</li>';
+      var aberto = !!ui.regGrupos[g[0]];
+      return '<li class="grupo-regras" data-grupo="' + esc(g[0]) + '"><h2><button type="button" class="letra" data-a="regra-grupo" data-g="' + esc(g[0]) + '" aria-expanded="' + aberto + '">' +
+        esc(TR.grupoRecolhido(g[1], itens.length)) + '<span class="seta" aria-hidden="true">›</span></button></h2>' + (aberto ? lista : '') + '</li>';
     }).join('');
     var letras = [], por = {};
     K.glossario().forEach(function (x) {
@@ -16724,7 +16830,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     return h + '<li class="grupo-regras"><h2>Glossário</h2><ul class="lista-simples">' + letras.map(function (l) {
       var aberto = !!ui.regLetras[l];
       return '<li class="grupo-letra"><button type="button" class="letra" data-a="regra-letra" data-l="' + esc(l) + '" aria-expanded="' + aberto + '">' +
-        esc(l) + ' <small>' + esc(TR.verbetes(por[l].length)) + '</small></button>' +
+        esc(l) + ' <small>' + esc(TR.verbetes(por[l].length)) + '</small><span class="seta" aria-hidden="true">›</span></button>' +
         (aberto ? '<ul class="lista-simples">' + por[l].map(function (x) { return linhaRegra(x, aberta); }).join('') + '</ul>' : '') + '</li>';
     }).join('') + '</ul></li>';
   };
@@ -16755,7 +16861,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     // as confirmações da aba Lan (H2) abrem também sem combate
     var comJanela = ui.janela && (e.combate || /^lan/.test(ui.janela.tipo));
     return '<div class="app tela-' + q + (ui.notebook ? ' notebook' : '') + '">' + topo(e, ui) + faixa(e, ui) + meio +
-      '<div class="rodape">' + (q === 'combate' ? barra(e, ui) : '') + abas(ui) + '</div></div>' + (comJanela ? janela(e, ui) : '');
+      '<div class="rodape">' + (q === 'combate' ? barra(e, ui) : q === 'iniciativa' ? barraIniciativa(e) : '') + abas(ui) + '</div></div>' + (comJanela ? janela(e, ui) : '');
   };
 })(window.Mestre, window.Ficha);
 </script>
@@ -16778,7 +16884,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   var e = S.ler() || E.novo();
   // v0.1.1: aba = 'combate' | 'grupo' | 'monstros' (abas embaixo); ajustes = tela da engrenagem por cima da aba;
   // sobre = subtela da aba Combate ('busca' = Adicionar inimigos, 'resumo')
-  var ui = { aba: 'combate', ajustes: false, sobre: null, etapa: null, aberto: null, janela: null, faixa: [], dig: null, erroDig: '', modo: {},
+  var ui = { aba: 'combate', ajustes: false, sobre: null, etapa: null, aberto: null, janela: null, faixa: [], dig: null, erroDig: '', modo: {}, modoAberto: {},
     editarPv: null, concentrar: null, grupoForm: null, grupoErro: '', busca: '', buscas: {}, letras: {}, guardar: '', tablet: false,
     // C3: ataques do bloco (resultado por ataque e Vantagem da vez por criatura, até o Próximo), filtros da busca (os mesmos na
     // seção Monstros), monstro digitado, ficha aberta na seção Monstros, notebook (1200 px) e teclado físico
@@ -16786,7 +16892,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     notebook: false, teclado: false,
     // v0.2.0 aba Regras: regra aberta, busca, letras do glossário, alturas (queda e fossos), água, Dano improvisado
     // (gravidade, faixa escolhida — null = a do nível do grupo —, bônus do ataque), areia movediça (cm) e rolagens por linha
-    regra: null, regBusca: '', regLetras: {}, regAltura: {}, regAgua: {}, regGrav: null, regFaixa: null, regBonus: null, areia: 0, rol: {} };
+    regra: null, regBusca: '', regLetras: {}, regGrupos: {}, regAltura: {}, regAgua: {}, regGrav: null, regFaixa: null, regBonus: null, areia: 0, rol: {} };
   if (e.combate && e.combate.fase === 'preparo') ui.etapa = e.combate.combatentes.some(function (c) { return c.iniciativa; }) ? 'iniciativa' : 'novo';
   // C4 D2: os pedidos de salvaguarda que esperavam resposta voltam com o combate (n: tamanho da pilha quando entraram)
   if (e.combate && e.combate.fase === 'andamento') ui.faixa = S.lerFaixa().map(function (x) { x.n = Math.min(x.n || 0, e.pilha.length); return x; });
@@ -16984,7 +17090,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
       C.novo(e, '');
       e.grupo.forEach(function (j) { if (!j.morto) C.porJogador(e, j.id); });
     });
-    ui.sobre = null; ui.aba = 'combate'; ui.ajustes = false; ui.etapa = 'novo'; ui.aberto = null; ui.faixa = daMesa(); ui.modo = {}; ui.digInimigo = null;
+    ui.sobre = null; ui.aba = 'combate'; ui.ajustes = false; ui.etapa = 'novo'; ui.aberto = null; ui.faixa = daMesa(); ui.modo = {}; ui.modoAberto = {}; ui.digInimigo = null;
   }
   function perderConcentracao(id) {
     var c = C.porId(e, id), ef = c && c.concentracao ? c.concentracao.efeito : '';
@@ -17141,6 +17247,8 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     },
     'regra-voltar': function () { ui.regra = null; var y = ui.regRolagem || 0; depoisDeDesenhar = function () { window.scrollTo(0, y); }; },
     'regra-letra': function (el) { var l = el.dataset.l; ui.regLetras[l] = !ui.regLetras[l]; },
+    // M9: Perigos e Armadilhas abrem e recolhem pelo título
+    'regra-grupo': function (el) { var g = el.dataset.g; ui.regGrupos[g] = !ui.regGrupos[g]; },
     'rg-grav': function (el) { ui.regGrav = el.dataset.v; ui.regBonus = null; delete ui.rol['dano-improvisado|dano']; delete ui.rol['dano-improvisado|ataque']; },
     'rg-faixa': function (el) { ui.regFaixa = Number(el.dataset.v); delete ui.rol['dano-improvisado|dano']; },
     'rg-zerar': function () { ui.areia = 0; delete ui.rol['areia-movedica|entrar']; delete ui.rol['areia-movedica|turno']; },
@@ -17289,6 +17397,8 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
 
     // Iniciativa (C4: "Rolar todos" usa o modo que o mestre pôs em cada linha)
     'rolar-todos': function () { C.rolarIniciativaMonstros(e, ui.modo); },
+    // v0.4.2 (M3a): o "⋯" da linha abre o seletor de Vantagem
+    'ini-mais': function (el) { ui.modoAberto[el.dataset.id] = true; },
     'ini-rolar': function (el) { var id = el.dataset.id; C.rolarIniciativa(e, id, ui.modo[id] || C.modoSugerido(e, id)); ui.dig = null; ui.erroDig = ''; },
     'ini-dig': function (el) { ui.dig = 'ini:' + el.dataset.id; ui.erroDig = ''; },
     'ini-cancelar': function () { ui.dig = null; ui.erroDig = ''; },
