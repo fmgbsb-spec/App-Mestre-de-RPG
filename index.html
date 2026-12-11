@@ -423,6 +423,25 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   .ficha-vez { max-width: none; }
   .bloco.duas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; align-items: start; }
 }
+
+/* v0.5.0: Criar monstro (o formulário da Ficha D&D com os componentes deste app) */
+.form-monstro h3 { margin: 16px 0 4px; font-size: 15px; }
+.form-monstro h4 { margin: 10px 0 2px; font-size: 14px; color: var(--suave); }
+.campo.largo { flex: 1 1 100%; }
+textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--cartao); color: var(--tinta); resize: vertical; }
+.item-monstro { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--linha); }
+.item-monstro .botao { align-self: flex-start; }
+.atr-monstro { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 4px 0; }
+.atr-monstro .mod { min-width: 3em; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
+.grupo-criados h2 { margin: 8px 4px 4px; font-family: var(--fonte-titulo); font-size: 20px; font-weight: 400; }
+.grupo-criados h2 small { font-family: var(--fonte); font-size: 13px; color: var(--suave); }
+.grupo-criados .nota { padding: 0 4px 8px; }
+
+/* v0.5.1: o formulário com o mesmo respiro e o mesmo título da ficha (no tablet ele fica direto na coluna da direita) */
+.form-monstro h2 { margin: 0 0 6px; font-family: var(--fonte-titulo); font-size: 22px; }
+.detalhe-tablet > .form-monstro { padding: 16px 24px; }
+.base-monstro { margin: 8px 0 12px; padding: 10px 12px; border: 1px solid var(--linha); background: var(--fundo); }
+.base-monstro .nota { margin: 6px 0 0; }
 </style>
 <style>
 /* Direção A, "Escudo do mestre" (escolhida pelo Francisco em 2026-11-19; docs\DESIGN.md): irmã da Ficha D&D. Papel
@@ -470,6 +489,11 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
 .folha h1, .janela h2 { color: var(--destaque); }
 .folha { border-top: 3px solid var(--destaque); }
 .faixa li { border-bottom-color: var(--borda); }
+
+/* v0.5.1: formulário de monstro no estilo da ficha (versalete marsala; filete no alto quando está na coluna) */
+.form-monstro h2 { font-family: var(--fonte-versalete); color: var(--destaque); }
+.form-monstro h3 { font-family: var(--fonte-versalete); color: var(--destaque); border-bottom: 1px solid var(--destaque); padding-bottom: 2px; }
+.detalhe-tablet > .form-monstro { border-top: 3px solid var(--destaque); }
 </style>
 </head>
 <body>
@@ -479,7 +503,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
 // A versão é gravada pelo build.ps1, a partir de VERSAO.txt (e a da Ficha D&D copiada, em M.versaoFicha).
 (function (M) {
   'use strict';
-  M.versao = '0.4.4'; M.versaoFicha = '0.22.3';
+  M.versao = '0.5.1'; M.versaoFicha = '0.22.3';
 })(window.Mestre = window.Mestre || {});
 </script>
 <script>
@@ -12768,6 +12792,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   E.novo = function () {
     return { formato: E.FORMATO, versao: E.VERSAO, seq: 0, grupo: [], combate: null, pilha: [],
       opcoes: { iniciativaFixa: false }, ultimoResumo: null,
+      monstros: [],   // v0.5.0: monstros criados pelo mestre (Mestre.monstros; formato do "Criar monstro" da Ficha D&D)
       // Mesa conectada (aba "Lan", H2): último evento aplicado de cada jogador (uid → n) e o que o mestre liberou de cada
       // inimigo. Fica fora da foto do Desfazer: um Desfazer não pode reaplicar evento já contado (Mestre.lan).
       lan: { ev: {}, libera: {} } };
@@ -12777,11 +12802,12 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   E.novoId = function (e, prefixo) { e.seq++; return prefixo + e.seq; };
 
   function foto(e) {
-    return JSON.stringify({ seq: e.seq, grupo: e.grupo, combate: e.combate, opcoes: e.opcoes, ultimoResumo: e.ultimoResumo });
+    return JSON.stringify({ seq: e.seq, grupo: e.grupo, combate: e.combate, opcoes: e.opcoes, ultimoResumo: e.ultimoResumo, monstros: e.monstros });
   }
   function restaurar(e, f) {
     var o = JSON.parse(f);
     e.seq = o.seq; e.grupo = o.grupo; e.combate = o.combate; e.opcoes = o.opcoes; e.ultimoResumo = o.ultimoResumo;
+    if (Array.isArray(o.monstros)) e.monstros = o.monstros;   // foto de antes da v0.5.0 (sem a lista): os criados ficam
   }
   // Desfazer (C4): a opção dos Ajustes e o nome do combate não são ações; ficam como o mestre deixou (não voltam junto).
   function restaurarDesfazer(e, f) {
@@ -13800,6 +13826,75 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
 })(window.Mestre = window.Mestre || {});
 </script>
 <script>
+// Monstros criados pelo mestre (v0.5.0, pedido do Francisco em 2026-12-11; docs\REGRAS.md 9). Sem DOM.
+// O formato, os limites e a conversão em ficha são os do "Criar monstro" da Ficha D&D (Ficha.criaturas: sanear, faltas,
+// doCriado, copiar; REGRAS.md 15.6 e 15.8 de lá). Aqui só a lista do mestre (e.monstros), com Desfazer.
+(function (M, F) {
+  'use strict';
+  var Mo = M.monstros = {};
+  var E = M.estado;
+  var Cr = F.criaturas;
+
+  // Ficha montada de cada criado, refeita só quando o criado muda (a lista é desenhada a cada toque)
+  var cache = {};
+  function fichaDoCriado(m) {
+    var k = JSON.stringify(m), x = cache[m.id];
+    if (!x || x.k !== k) { x = cache[m.id] = { k: k, f: Cr.doCriado(m) }; }
+    return x.f;
+  }
+  Mo.lista = function (e) { return (e && e.monstros) || []; };
+  Mo.criadas = function (e) { return Mo.lista(e).map(fichaDoCriado); };
+  // Ficha pelo id: do livro ou criada pelo mestre (id "criado-N")
+  Mo.ficha = function (e, id) {
+    if (typeof id !== 'string') return null;
+    var m = Mo.lista(e).filter(function (x) { return x.id === id; })[0];
+    return Cr.doLivro(id) || (m ? fichaDoCriado(m) : null);
+  };
+  // Todas as fichas que as listas mostram: as do livro e as criadas
+  Mo.todas = function (e) { return Cr.livro().concat(Mo.criadas(e)); };
+  Mo.cheia = function (e) { return Mo.lista(e).length >= Cr.MAX_MONSTROS; };
+  Mo.MAX = Cr.MAX_MONSTROS;
+
+  // id novo: o maior já usado + 1, contando os criados e as linhas do combate
+  function proximoId(e) {
+    var usados = Mo.lista(e).slice();
+    if (e.combate) e.combate.combatentes.forEach(function (c) { if (c.ref) usados.push({ id: c.ref }); });
+    return Cr.proximoId(usados);
+  }
+
+  // Guarda o formulário (bruto: o que Cr.sanear recebe). Com bruto.id de um criado, edita; sem, cria.
+  // Devolve o monstro guardado, ou null (sem nome, ou 40 criados).
+  Mo.guardar = function (e, bruto) {
+    var m = Cr.sanear(bruto);
+    if (!m) return null;
+    var i = Mo.lista(e).map(function (x) { return x.id; }).indexOf(m.id);
+    if (i < 0 && Mo.cheia(e)) return null;
+    return E.acao(e, { tipo: i >= 0 ? 'monstroEditar' : 'monstroCriar', nome: m.nome }, function () {
+      if (!e.monstros) e.monstros = [];
+      if (i >= 0) e.monstros[i] = m;
+      else { m.id = proximoId(e); e.monstros.push(m); }
+      return m;
+    });
+  };
+  // Apaga o criado. As linhas dele no combate ficam com os números (CA, PV, salvaguardas) e sem a ficha, como o
+  // inimigo do "Criar inimigo" (base "dig:", C.digitado).
+  Mo.apagar = function (e, id) {
+    var m = Mo.lista(e).filter(function (x) { return x.id === id; })[0];
+    if (!m) return false;
+    E.acao(e, { tipo: 'monstroApagar', nome: m.nome }, function () {
+      e.monstros = e.monstros.filter(function (x) { return x.id !== id; });
+      if (e.combate) e.combate.combatentes.forEach(function (c) {
+        if (c.tipo === 'monstro' && c.ref === id) { c.ref = null; c.base = M.combate.BASE_DIGITADO + c.nome; }
+      });
+    });
+    return true;
+  };
+  // "Criar a partir desta": a ficha nos campos do formulário, sem id
+  Mo.copiar = function (e, id) { var f = Mo.ficha(e, id); return f ? Cr.copiar(f) : null; };
+  Mo.faltas = function (bruto) { return Cr.faltas(bruto); };
+})(window.Mestre = window.Mestre || {}, window.Ficha);
+</script>
+<script>
 // Ataques lidos do bloco da criatura (docs\REGRAS.md 4; C3, 2026-11-23, A1–A7 aprovados). Sem DOM.
 // O texto do livro é lido como está: "+4 para acertar … Dano: 5 (1d6 + 2) Cortante" (LJ 2024) e
 // "+4 para atingir … Acerto: 5 (1d6 + 2) de dano cortante" (livros de 2014). Lê o bônus e o primeiro dano, com o "mais"
@@ -13900,7 +13995,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
 <script>
 // Guardar no aparelho e arquivo do mestre (docs\REGRAS.md 1 e 3.7). Sem DOM.
 // Chave 'mestre-dnd' do navegador; nunca lê nem grava a 'ficha-dnd' (é a da Ficha D&D).
-// O arquivo do mestre leva grupo, combate e opções, sem a pilha do Desfazer.
+// O arquivo do mestre leva grupo, combate, opções e os monstros criados (v0.5.0), sem a pilha do Desfazer.
 (function (M) {
   'use strict';
   var S = M.guardar = {};
@@ -13930,6 +14025,8 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     e.opcoes = o.opcoes && typeof o.opcoes === 'object' ? o.opcoes : e.opcoes;
     e.ultimoResumo = o.ultimoResumo || null;
     e.pilha = Array.isArray(o.pilha) ? o.pilha : [];
+    // v0.5.0: monstros criados (o saneamento e o limite de 40 são os da Ficha D&D; sem a lista = nenhum)
+    e.monstros = window.Ficha.criaturas.sanearLista(o.monstros);
     // H2 (aba Lan): contagem dos eventos e inimigos liberados; o que não tiver a forma certa volta vazio
     if (obj(o.lan)) {
       if (obj(o.lan.ev)) Object.keys(o.lan.ev).forEach(function (u) { var n = o.lan.ev[u]; if (typeof n === 'number' && n % 1 === 0 && n >= 0) e.lan.ev[u] = n; });
@@ -13986,7 +14083,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   // Arquivo do mestre (trocar de aparelho): sem a pilha do Desfazer e sem a mesa (aba Lan: é deste aparelho).
   S.paraArquivo = function (e) {
     return JSON.stringify({ formato: E.FORMATO, versao: E.VERSAO, seq: e.seq, grupo: e.grupo, combate: e.combate,
-      opcoes: e.opcoes, ultimoResumo: e.ultimoResumo }, null, 1);
+      opcoes: e.opcoes, ultimoResumo: e.ultimoResumo, monstros: e.monstros || [] }, null, 1);
   };
   // { estado } ou { erro: 'ficha' } (arquivo de personagem da Ficha D&D) ou { erro: 'formato' }
   S.deArquivo = function (texto) {
@@ -15530,6 +15627,10 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
       case 'mesaEvento': return 'mudança de ' + o.nome + ' pela Ficha';
       case 'mesaDesfazer': return 'volta da mudança de ' + o.nome;
       case 'grupoTirarCondicao': return 'tirar ' + T.nomeCondicao(o.cond) + ' de ' + o.nome;
+      // v0.5.0, Criar monstro (textos com o OK do Francisco em 2026-12-11)
+      case 'monstroCriar': return 'criar ' + o.nome;
+      case 'monstroEditar': return 'editar ' + o.nome;
+      case 'monstroApagar': return 'apagar ' + o.nome;
       default: return o.tipo || '';
     }
   };
@@ -15799,8 +15900,37 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   // v0.4.4 (P3 da auditoria de UX, ME5b; texto com o OK do Francisco): nota do empate de Iniciativa
   T.EMPATE = 'Empate: vai antes o maior bônus de Iniciativa; depois, quem entrou primeiro.';
   T.AJUSTES = {
-    salvarNota: 'Salva o grupo e o combate, com os monstros criados nele.',
-    abrirNota: 'Substitui o grupo e o combate atuais.'
+    salvarNota: 'Salva o grupo, o combate e os monstros criados.',          // v0.5.0 (OK do Francisco)
+    abrirNota: 'Substitui o grupo, o combate e os monstros criados atuais.'   // v0.5.0 (OK do Francisco)
+  };
+
+  // ---------- v0.5.0: Criar monstro (pedido do Francisco em 2026-12-11; os da Ficha D&D, adaptados ao mestre; OK dele no mesmo dia) ----------
+  T.CRIAR = {
+    botao: 'Criar monstro',
+    secao: 'Criados pela mesa',
+    vazio: 'Nenhum monstro criado. Crie o seu aqui, ou abra uma ficha e toque em "Criar a partir desta".',
+    copiar: 'Criar a partir desta',
+    titulo: function (base, editar) { return editar ? 'Editar ' + editar : base ? 'Criar a partir de ' + base : 'Criar monstro'; },
+    obrigatorios: 'Só nome, Classe de Armadura, Pontos de Vida e Deslocamento são obrigatórios. O monstro fica guardado neste aparelho e vai junto no "Salvar arquivo do mestre".',
+    atributos: 'Preenchido um, os que ficarem vazios valem 10. O app calcula o modificador; marque a salvaguarda em que o monstro é proficiente.',
+    detalhes: 'Uma linha cada. Resistências e Imunidades valem no dano do combate; em Sentidos, "Percepção passiva 12" vai para a ficha do combate.',
+    secoes: 'Um ataque escrito como no livro ganha Rolar e Digitar no combate. Exemplo: "Corpo a Corpo: +4 para acertar, alcance 1,5 m. Dano: 5 (1d6 + 2) Cortante."',
+    notaRotulo: 'Nota (opcional)',
+    notaExemplo: 'Ex.: chefe do covil; aparece na sessão 3',
+    deMesa: 'criado pela mesa',
+    // v0.5.1 (OK do Francisco em 2026-12-11): monstro-base no topo do formulário
+    baseRotulo: 'Usar um monstro existente como base (opcional)',
+    baseExemplo: 'Digite o nome; ex.: Lobo',
+    baseNota: 'Escolhido um, os campos abaixo se enchem com a ficha dele; depois é só mudar o que quiser.',
+    baseNaoAchou: 'Nenhum monstro com esse nome. Escolha um da lista que aparece ao digitar.',
+    antesDeAbrir:'Guarde ou cancele o monstro antes de abrir outra ficha.',
+    confirmaApagar: function (nome) { return 'Apagar ' + nome + '? No combate, quem já entrou fica com os números e sem a ficha.'; },
+    falta: function (l) { return 'Falta preencher: ' + l.join('; ') + '.'; },
+    limite: function (n) { return 'Limite de ' + n + ' monstros criados atingido.'; },
+    itens: function (n) { return 'Até ' + n + ' itens em cada lista.'; },
+    criado: function (nome) { return nome + ': criado. Está em "Criados pela mesa".'; },
+    editado: function (nome) { return nome + ': alterações guardadas.'; },
+    apagado: function (nome) { return nome + ': apagado.'; }
   };
 
   // ---------- mensagens fixas ----------
@@ -15905,7 +16035,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
 (function (M, F) {
   'use strict';
   var V = M.tela = {};
-  var C = M.combate, G = M.grupo, T = M.textos, E = M.estado, A = M.ataques;
+  var C = M.combate, G = M.grupo, T = M.textos, E = M.estado, A = M.ataques, Mo = M.monstros, Cr = F.criaturas;
   var esc = T.esc;
 
   function botao(acao, texto, extra, classe) {
@@ -15913,7 +16043,8 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   }
   function dataId(id) { return ' data-id="' + esc(id) + '"'; }
   function num(v) { return v === null || v === undefined ? '—' : String(v); }
-  function ficha(c) { return c && c.tipo === 'monstro' && c.ref && F.criaturas ? F.criaturas.ficha(c.ref) : null; }
+  // v0.5.0: a ficha do livro ou a criada pelo mestre (Mestre.monstros)
+  function ficha(e, c) { return c && c.tipo === 'monstro' && c.ref ? Mo.ficha(e, c.ref) : null; }
   function opcoes(lista, atual) {
     return lista.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(atual) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('');
   }
@@ -16169,18 +16300,26 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   };
   function emOrdem(lista) { return lista.slice().sort(function (a, b) { return semAcento(a.nome).localeCompare(semAcento(b.nome)); }); }
   // Fichas que passam no filtro (A8; Ficha.criaturas.filtrar trabalha sobre as linhas da lista)
-  V.filtrados = function (filtro) {
-    var por = {}, linhas = F.criaturas.livro().map(function (f) { por[f.id] = f; return F.criaturas.linha(f); });
+  // v0.5.0: o livro e os criados pelo mestre (e)
+  V.filtrados = function (e, filtro) {
+    var por = {}, linhas = Mo.todas(e).map(function (f) { por[f.id] = f; return F.criaturas.linha(f); });
     return F.criaturas.filtrar(linhas, filtro).map(function (l) { return por[l.id]; });
   };
   function comFiltro(filtro) { return !!filtro && F.criaturas.filtrosAtivos(filtro) > 0; }
   // Campo vazio e sem filtro = por letra; com filtro, a lista corrida (como na ficha); a busca pelo nome vale dentro do filtro
-  V.resultadosBusca = function (q, letras, filtro, modo, aberto, qtd) {
-    var t = semAcento(q).trim(), cf = comFiltro(filtro), base = cf ? V.filtrados(filtro) : F.criaturas.livro();
+  // v0.5.0: campo vazio e sem filtro, os criados pelo mestre ficam num grupo aberto antes das letras (na aba Monstros,
+  // também vazio, com a explicação); na busca e no filtro entram com os do livro
+  V.resultadosBusca = function (e, q, letras, filtro, modo, aberto, qtd) {
+    var t = semAcento(q).trim(), cf = comFiltro(filtro), base = cf ? V.filtrados(e, filtro) : Mo.todas(e);
     var linha = function (f) { return linhaMonstro(f, modo, aberto, qtd); };
     if (!t && !cf) {
       letras = letras || {};
-      return F.criaturas.porLetra(emOrdem(base)).map(function (g) {
+      var criados = emOrdem(Mo.criadas(e)), topo = '';
+      if (criados.length || modo === 'consulta') {
+        topo = '<li class="grupo-letra grupo-criados"><h2>' + esc(T.CRIAR.secao) + ' <small>' + criados.length + '</small></h2>' +
+          (criados.length ? '<ul class="lista-simples">' + criados.map(linha).join('') + '</ul>' : '<p class="nota">' + esc(T.CRIAR.vazio) + '</p>') + '</li>';
+      }
+      return topo + F.criaturas.porLetra(emOrdem(F.criaturas.livro())).map(function (g) {
         var aberta = !!letras[g.letra], k = g.linhas.length;
         return '<li class="grupo-letra"><button type="button" class="letra" data-a="busca-letra" data-l="' + esc(g.letra) + '" aria-expanded="' + aberta + '">' +
           esc(g.letra) + ' <small>' + k + (k === 1 ? ' ficha' : ' fichas') + '</small><span class="seta" aria-hidden="true">›</span></button>' +
@@ -16201,8 +16340,8 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   function chip(acao, g, v, texto, extra) {
     return '<button type="button" class="chip" data-a="' + acao + '" data-g="' + esc(g) + '" data-v="' + esc(v) + '"' + (extra || '') + '>' + esc(texto) + '</button>';
   }
-  function filtrosHtml(ui) {
-    var f = ui.filtro, n = F.criaturas.filtrosAtivos(f), op = F.criaturas.opcoesDoFiltro(F.criaturas.livro().map(F.criaturas.linha));
+  function filtrosHtml(e, ui) {
+    var f = ui.filtro, n = F.criaturas.filtrosAtivos(f), op = F.criaturas.opcoesDoFiltro(Mo.todas(e).map(F.criaturas.linha));
     var nomeLivro = function (id) { var x = op.livros.filter(function (l) { return l.id === id; })[0]; return x ? x.nome : id; };
     var h = '<div class="botoes">' + botao('filtros', n ? 'Filtros (' + n + ')' : 'Filtros', ' aria-expanded="' + !!ui.filtrosAbertos + '"', 'leve') +
       (n ? botao('filtro-limpar', 'Limpar', '', 'leve') : '') + '</div>';
@@ -16244,11 +16383,13 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   }
   // Parte comum da busca (Adicionar inimigos) e da seção Monstros: contagem, busca, filtros e a lista
   function listaDeMonstros(e, ui, modo) {
-    var cf = comFiltro(ui.filtro), total = F.criaturas.livro().length;
-    var h = '<p class="nota contagem">' + esc(T.contagem(cf ? V.filtrados(ui.filtro).length : total, total, cf)) + '</p>' +
+    var cf = comFiltro(ui.filtro), total = Mo.todas(e).length;
+    var h = '<p class="nota contagem">' + esc(T.contagem(cf ? V.filtrados(e, ui.filtro).length : total, total, cf)) + '</p>' +
       '<label class="campo">Buscar<input type="search" data-busca autocomplete="off" value="' + esc(ui.busca) + '"></label>';
     if (modo === 'busca') h += ui.digInimigo ? formInimigo(ui) : '<div class="botoes">' + botao('dig-inimigo', 'Criar inimigo', '', 'leve') + '</div>';
-    return h + filtrosHtml(ui) + '<ul class="lista-simples" id="resultados">' + V.resultadosBusca(ui.busca, ui.letras, ui.filtro, modo, ui.monstro,
+    // v0.5.0: Criar monstro na aba Monstros (40 no máximo, como na Ficha D&D)
+    else h += '<div class="botoes">' + botao('mf-criar', T.CRIAR.botao, Mo.cheia(e) ? ' disabled' : '', 'leve') + '</div>';
+    return h + filtrosHtml(e, ui) + '<ul class="lista-simples" id="resultados">' + V.resultadosBusca(e, ui.busca, ui.letras, ui.filtro, modo, ui.monstro,
       modo === 'busca' ? V.qtdPorFicha(e) : null) + '</ul>';
   }
   // v0.1.2: Voltar e título numa faixa presa no alto ao rolar a lista (pedido do Francisco, 2026-11-23)
@@ -16258,12 +16399,107 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   }
   // Aba Monstros (A13; v0.1.1 N5): só consulta, separada do combate, como a aba Monstros da Ficha D&D.
   // Celular: a ficha no lugar da lista (Voltar devolve a lista); tablet e notebook: lado a lado.
+  // v0.5.0: o formulário do Criar monstro (ui.formMonstro) fica no lugar da ficha
   function monstros(e, ui) {
-    var f = ui.monstro ? F.criaturas.ficha(ui.monstro) : null;
+    var fm = ui.formMonstro, f = !fm && ui.monstro ? Mo.ficha(e, ui.monstro) : null;
     var lista = '<section class="folha consulta-lista"><h1>Monstros</h1>' + listaDeMonstros(e, ui, 'consulta') + '</section>';
-    if (!ui.tablet) return f ? '<section class="folha consulta-ficha">' + fichaConsulta(e, ui, f) + '</section>' : lista;
-    return '<div class="corpo consulta">' + lista + '<section class="detalhe-tablet" aria-label="' + esc(f ? f.nome : 'Monstros') + '">' +
-      (f ? fichaConsulta(e, ui, f) : '<p class="nota vazio">' + esc(T.MSG.tocarMonstro) + '</p>') + '</section></div>';
+    if (!ui.tablet) return fm ? '<section class="folha consulta-ficha">' + formMonstro(e, ui) + '</section>' :
+      f ? '<section class="folha consulta-ficha">' + fichaConsulta(e, ui, f) + '</section>' : lista;
+    return '<div class="corpo consulta">' + lista + '<section class="detalhe-tablet" aria-label="' + esc(fm ? T.CRIAR.titulo() : f ? f.nome : 'Monstros') + '">' +
+      (fm ? formMonstro(e, ui) : f ? fichaConsulta(e, ui, f) : '<p class="nota vazio">' + esc(T.MSG.tocarMonstro) + '</p>') + '</section></div>';
+  }
+
+  // ---------- v0.5.0: Criar monstro (o formulário da Ficha D&D, REGRAS.md 15.6 de lá; docs\REGRAS.md 9) ----------
+  // ui.formMonstro = { b: o digitado no formato do Ficha.criaturas.sanear, id (editar), base (nome da ficha copiada), erro }.
+  // O app.js lê o formulário para ui.formMonstro.b antes de cada redesenho (V.lerFormMonstro): nada do digitado se perde.
+  function semValor(v) { return v === null || v === undefined || (typeof v === 'number' && isNaN(v)) ? '' : v; }
+  function faixaDe(lim, passo) { return ' min="' + lim[0] + '" max="' + lim[1] + '"' + (passo ? ' step="' + passo + '"' : ''); }
+  function campoM(rotulo, k, v, tipo, extra, largo) {
+    return '<label class="campo' + (largo ? ' largo' : '') + '">' + esc(rotulo) + '<input type="' + (tipo || 'text') + '" data-m="' + k + '" value="' + esc(semValor(v)) + '"' +
+      (tipo === 'number' ? ' inputmode="decimal"' : '') + (extra || '') + ' autocomplete="off"></label>';
+  }
+  function selecaoM(rotulo, k, lista, atual) { return '<label class="campo">' + esc(rotulo) + '<select data-m="' + k + '">' + opcoes(lista, atual || '') + '</select></label>'; }
+  function itemM(s, it, i) {
+    var lim = Cr.LIMITES;
+    return '<div class="item-monstro" data-item><input type="text" class="solto" data-i="nome" value="' + esc(it.nome || '') + '" maxlength="' + lim.itemNome +
+      '" placeholder="Nome (ex.: Mordida)" aria-label="Nome" autocomplete="off"><textarea data-i="texto" rows="3" maxlength="' + lim.itemTexto +
+      '" placeholder="O que faz" aria-label="O que faz">' + esc(it.texto || '') + '</textarea>' +
+      botao('mf-item-tirar', 'Tirar', ' data-s="' + s + '" data-k="' + i + '"', 'leve') + '</div>';
+  }
+  V.modTexto = function (v) { var n = parseInt(v, 10); return n >= 1 && n <= 30 ? T.mod(F.regras.modificador(n)) : '—'; };
+  // v0.5.1: opções do "Usar um monstro existente como base": "Nome (livro)", criados com "(criado pela mesa)"; rótulo único
+  V.basesDoForm = function (e) {
+    var vistos = {};
+    return Mo.todas(e).map(function (f) {
+      var l = Cr.linha(f), r = f.nome + (f.criado ? ' (' + T.CRIAR.deMesa + ')' : l.marca ? ' (' + l.marca + ')' : '');
+      if (vistos[r]) r += ' · ' + (++vistos[r]); else vistos[r] = 1;
+      return { rotulo: r, id: f.id };
+    });
+  };
+  function formMonstro(e, ui) {
+    var fm = ui.formMonstro, b = fm.b, lim = Cr.LIMITES, atr = b.atributos || {}, desl = b.deslocamento || {}, salvas = b.salvas || [];
+    var bps = [];
+    for (var x = lim.bp[0]; x <= lim.bp[1]; x++) bps.push([String(x), '+' + x]);
+    var h = '<div class="form-monstro" id="form-monstro"><h2>' + esc(T.CRIAR.titulo(fm.base, fm.id ? fm.nome : '')) + '</h2>';
+    // v0.5.1: no topo, partir de um monstro que já existe (livro ou criado), como o "Criar a partir desta" da ficha
+    if (!fm.id) h += '<div class="base-monstro"><label class="campo largo">' + esc(T.CRIAR.baseRotulo) +
+      '<input type="text" data-a="mf-base" list="mf-bases" placeholder="' + esc(T.CRIAR.baseExemplo) + '" autocomplete="off"></label>' +
+      '<datalist id="mf-bases">' + V.basesDoForm(e).map(function (x) { return '<option value="' + esc(x.rotulo) + '"></option>'; }).join('') + '</datalist>' +
+      '<p class="nota">' + esc(T.CRIAR.baseNota) + '</p></div>';
+    h += '<p class="nota">' + esc(T.CRIAR.obrigatorios) + '</p>';
+    h += '<h3>Básico</h3><div class="campos">' + campoM('Nome', 'nome', b.nome, 'text', ' maxlength="' + lim.nome + '"', true) +
+      selecaoM('Tipo', 'tipo', [['', 'Sem tipo']].concat(Cr.TIPOS.map(function (t) { return [t, t]; })), b.tipo) +
+      selecaoM('Tamanho', 'tamanho', [['', 'Sem tamanho']].concat(Cr.TAMANHOS.map(function (t) { return [t, t]; })), b.tamanho) +
+      campoM('Alinhamento (opcional)', 'alinhamento', b.alinhamento, 'text', ' maxlength="' + lim.alinhamento + '" placeholder="Sem Alinhamento"', true) +
+      campoM('Classe de Armadura', 'ca', b.ca, 'number', faixaDe(lim.ca)) + campoM('Pontos de Vida', 'pv', b.pv, 'number', faixaDe(lim.pv)) +
+      campoM('Dados dos Pontos de Vida (opcional)', 'pvDados', b.pvDados, 'text', ' maxlength="' + lim.dados + '" placeholder="2d8 + 2"') + '</div>' +
+      '<div class="campos">' + Cr.DESLOCAMENTOS.map(function (d) {
+        return campoM(d.nome + ' (m)' + (d.id === 'andar' ? '' : ', opcional'), 'deslocamento.' + d.id, desl[d.id], 'number', faixaDe(lim.metros, '0.5'));
+      }).join('') + '</div>';
+    h += '<h3>Atributos (opcionais)</h3><p class="nota">' + esc(T.CRIAR.atributos) + '</p>' + F.regras.ATRIBUTOS.map(function (a) {
+      return '<div class="atr-monstro">' + campoM(a.nome, 'atributos.' + a.id, atr[a.id], 'number', faixaDe(lim.atributo) + ' placeholder="10"') +
+        '<output class="mod" data-mod="' + a.id + '">' + V.modTexto(atr[a.id]) + '</output>' +
+        '<label class="caixa"><input type="checkbox" data-m="salvas.' + a.id + '"' + (salvas.indexOf(a.id) >= 0 ? ' checked' : '') + '> salvaguarda</label></div>';
+    }).join('') + '<div class="campos">' + selecaoM('Bônus de Proficiência do monstro', 'bp', bps, String(b.bp || lim.bp[0])) + '</div>';
+    h += '<h3>Detalhes (opcionais)</h3><p class="nota">' + esc(T.CRIAR.detalhes) + '</p><div class="campos">' +
+      Cr.CAMPOS_DE_LINHA.map(function (c) { return campoM(c[1], c[0], b[c[0]], 'text', ' maxlength="' + lim.linha + '"', true); }).join('') +
+      selecaoM('Nível de Desafio', 'nd', [['', 'Sem ND']].concat(Cr.ND.map(function (n) { return [n, n]; })), b.nd) + '</div>';
+    h += '<h3>Traços e ações (opcionais)</h3><p class="nota">' + esc(T.CRIAR.secoes) + '</p>' + Cr.SECOES.map(function (s) {
+      var itens = b[s.id] || [];
+      return '<h4>' + esc(s.nome) + '</h4><div data-secao="' + s.id + '">' + itens.map(function (it, i) { return itemM(s.id, it, i); }).join('') + '</div>' +
+        '<div class="botoes">' + botao('mf-item', 'Adicionar em ' + s.nome, ' data-s="' + s.id + '"' + (itens.length >= lim.itens ? ' disabled' : ''), 'leve') + '</div>';
+    }).join('');
+    h += '<h3>' + esc(T.CRIAR.notaRotulo) + '</h3><label class="campo largo">Texto livre<textarea data-m="nota" rows="2" maxlength="' + lim.nota + '" placeholder="' +
+      esc(T.CRIAR.notaExemplo) + '">' + esc(b.nota || '') + '</textarea></label>';
+    return h + (fm.erro ? '<p class="erro">' + esc(fm.erro) + '</p>' : '') +
+      '<div class="botoes">' + botao('mf-guardar', 'Guardar', '', 'primario') + botao('mf-cancelar', 'Cancelar', '', 'leve') + '</div></div>';
+  }
+  // Lê o formulário aberto (raiz: o elemento #form-monstro) no formato que Ficha.criaturas.sanear recebe
+  V.lerFormMonstro = function (raiz) {
+    var b = { deslocamento: {}, atributos: {}, salvas: [] };
+    [].forEach.call(raiz.querySelectorAll('[data-m]'), function (c) {
+      var p = c.getAttribute('data-m').split('.');
+      if (p[0] === 'salvas') { if (c.checked) b.salvas.push(p[1]); }
+      else if (p.length === 2) b[p[0]][p[1]] = c.value;
+      else b[p[0]] = c.value;
+    });
+    Cr.SECOES.forEach(function (s) {
+      b[s.id] = [].map.call(raiz.querySelectorAll('[data-secao="' + s.id + '"] [data-item]'), function (d) {
+        return { nome: d.querySelector('[data-i=nome]').value, texto: d.querySelector('[data-i=texto]').value };
+      });
+    });
+    return b;
+  };
+  // Na ficha de consulta: Criar a partir desta (todas); Editar e Apagar (só as criadas; apagar pede confirmação na tela)
+  function botoesDoCriar(e, ui, f) {
+    var h = '<div class="botoes">' + (f.criado ? botao('mf-editar', 'Editar', dataId(f.id), 'leve') : '') +
+      botao('mf-copiar', T.CRIAR.copiar, dataId(f.id) + (Mo.cheia(e) ? ' disabled' : ''), 'leve') + '</div>';
+    if (!f.criado) return h;
+    if (ui.apagarMonstro === f.id) {
+      return h + '<div class="perigo-zona"><p class="erro">' + esc(T.CRIAR.confirmaApagar(f.nome)) + '</p><div class="botoes">' +
+        botao('mf-apagar-sim', 'Apagar de vez', dataId(f.id), 'primario') + botao('mf-apagar-nao', 'Não apagar', '', 'leve') + '</div></div>';
+    }
+    return h + '<div class="botoes perigo-zona">' + botao('mf-apagar', 'Apagar', dataId(f.id), 'leve perigo') + '</div>';
   }
 
   // ---------- novo combate e Iniciativa (preparo) ----------
@@ -16290,7 +16526,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     var mons = V.monstrosPorFicha(e);
     h += '<h2>Inimigos</h2>';
     h += mons.length ? '<ul class="lista-simples">' + mons.map(function (g) {
-      var f = g.ref ? F.criaturas.ficha(g.ref) : null, meta = g.base.indexOf(C.BASE_DIGITADO) === 0 ? 'criado' : f && f.nd !== '' ? 'ND ' + f.nd : '';
+      var f = g.ref ? Mo.ficha(e, g.ref) : null, meta = g.base.indexOf(C.BASE_DIGITADO) === 0 ? 'criado' : f && f.nd !== '' ? 'ND ' + f.nd : '';
       return '<li><div class="dados"><b>' + esc(g.nome) + '</b><small>' + esc(meta) + '</small></div><span class="contador">' +
         botao('mon-menos', '−', ' data-base="' + esc(g.base) + '" aria-label="Tirar um ' + esc(g.nome) + '"', 'leve curto') + '<b>' + g.ids.length + '</b>' +
         botao('mon-mais', '+', ' data-base="' + esc(g.base) + '" aria-label="Adicionar mais um ' + esc(g.nome) + '"', 'leve curto') + '</span></li>';
@@ -16367,7 +16603,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     // v0.4.0 (texto M2 com OK dele): a forma assumida na ficha, pela mesa
     if (c.tipo === 'jogador') { var j = G.porId(e, c.ref); return [c.percepcao !== null ? 'PP ' + c.percepcao : '', j && j.forma ? 'forma de ' + j.forma : ''].filter(Boolean).join(' · '); }
     if (C.digitado(c)) return c.nome + ' · criado';  // v0.1.4: "criado", como o botão "Criar inimigo" (OK do Francisco)
-    var f = ficha(c);
+    var f = ficha(e, c);
     return f ? [f.nome, f.nd !== '' ? 'ND ' + f.nd : ''].filter(Boolean).join(' · ') : '';
   }
   function linhaCombate(e, c, vez, aberta) {
@@ -16391,7 +16627,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   V.chaveAtaque = function (dono, s, k) { return dono + '|' + s + '|' + k; };
   V.ataqueDe = function (e, x) {
     var p = String(x).split('|'), dono = p[0], s = Number(p[1]), k = Number(p[2]);
-    var c = e.combate ? C.porId(e, dono) : null, f = c ? ficha(c) : null;
+    var c = e.combate ? C.porId(e, dono) : null, f = c ? ficha(e, c) : null;
     var it = f && f.secoes[s] && f.secoes[s].itens[k], a = it ? A.ler(it.texto) : null;
     return a ? { a: a, nome: it.nome, dono: dono, c: c } : null;
   };
@@ -16453,17 +16689,18 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     var d = C.dadosDoMonstro(f), img = F.criaturas.miniatura(f.id), fonte = F.catalogo.fonteDe(f);
     var h = '<div class="ficha-vez">' + (!ui.tablet ? botao('mon-voltar', 'Voltar', '', 'leve voltar-vez') : '');
     h += '<div class="vez-cabeca">' + (img ? '<img class="retrato" alt="" src="' + img + '">' : '') + '<div><h2>' + esc(f.nome) + '</h2>' +
-      '<p class="tipo">' + esc(tipoDoMonstro(f)) + '</p><p class="tipo">' + esc('livro: ' + fonte.nome + (f.pagina ? ', p. ' + f.pagina : '')) + '</p></div></div>';
+      '<p class="tipo">' + esc(tipoDoMonstro(f)) + '</p><p class="tipo">' + esc(f.criado ? T.CRIAR.deMesa : 'livro: ' + fonte.nome + (f.pagina ? ', p. ' + f.pagina : '')) + '</p></div></div>';
     h += '<div class="numeros quatro"><div><small>CA</small><b>' + esc(f.ca !== null && f.ca !== undefined ? String(f.ca) : f.caTexto || '—') + '</b></div>' +
       '<div><small>PV</small><b>' + esc(d.pvMax !== null ? String(d.pvMax) : f.pvTexto || '—') + (d.pvMax !== null && f.pvDados ? '<span> (' + esc(f.pvDados) + ')</span>' : '') + '</b></div>' +
       '<div><small>Iniciativa</small><b>' + T.mod(d.bonusIniciativa) + '</b></div><div><small>Percepção Passiva</small><b>' + num(d.percepcao) + '</b></div></div>';
     h += '<h3>Salvaguardas</h3><p class="texto">' + esc(G.ATRIBUTOS.map(function (a) { return T.ABREV[a] + ' ' + T.mod(d.salvaguardas[a]); }).join(' · ')) + '</p>';
     h += defesasHtml(d.defesas) + sentidosIdiomas(detalhe(f, 'Sentidos'), detalhe(f, 'Idiomas'));
-    return h + blocoHtml(e, ui, f, null, null) + '</div>';
+    h += blocoHtml(e, ui, f, null, null) + (f.criado && f.nota ? '<p class="texto"><b>Nota:</b> ' + esc(f.nota) + '</p>' : '');
+    return h + botoesDoCriar(e, ui, f) + '</div>';   // v0.5.0
   }
 
   function fichaHtml(e, ui, c) {
-    var cb = e.combate, vez = cb.vez === c.id, f = ficha(c), id = c.id, h = '<div class="ficha-vez">';
+    var cb = e.combate, vez = cb.vez === c.id, f = ficha(e, c), id = c.id, h = '<div class="ficha-vez">';
     // v0.4.2 (M2): com outra criatura aberta, "Vez de …" e "Voltar à vez" no topo, no tablet e no celular
     if (cb.vez && !vez) h += '<div class="vez-faixa"><span>Vez de <b>' + esc(T.nomeC(C.porId(e, cb.vez))) + '</b></span>' + botao('voltar-vez', 'Voltar à vez', '', 'leve') + '</div>';
     var img = c.tipo === 'monstro' && c.ref ? F.criaturas.miniatura(c.ref) : null;
@@ -17013,7 +17250,13 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   function pendentes() {
     return ui.faixa.filter(function (it) { return V.pendente(it) && e.combate && C.porId(e, V.alvoDoAviso(it.a).id); });
   }
-  function desenhar() {
+  // v0.5.0: o digitado no Criar monstro vai para ui.formMonstro.b antes de todo redesenho (toque, mesa, largura)
+  function lerFormMonstro() {
+    var f = ui.formMonstro && document.getElementById('form-monstro');
+    if (f) ui.formMonstro.b = V.lerFormMonstro(f);
+  }
+  function desenhar(jaLido) {
+    if (!jaLido) lerFormMonstro();   // depois de uma ação, a tela antiga não vale mais (Adicionar em…, Tirar)
     var y = window.scrollY, det = document.querySelector('.detalhe-tablet'), yDet = det ? det.scrollTop : 0;
     ui.faixa = ui.faixa.filter(function (it) { return (!V.pendente(it) || pendentes().indexOf(it) >= 0) && !(it.vencido && !it.feito); });
     S.gravarFaixa(pendentes().map(function (it) { return { a: it.a, n: it.n, modo: it.modo || null }; }));
@@ -17027,6 +17270,12 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     if (depoisDeDesenhar) { var fd = depoisDeDesenhar; depoisDeDesenhar = null; fd(); }
   }
   var depoisDeDesenhar = null, detalheDoComeco = false;   // rolagem da aba Regras, depois do redesenho
+  // v0.5.0: abre o formulário do Criar monstro (com um já aberto, fica o que está: tocar de novo não apaga o digitado)
+  function abrirFormMonstro(o) {
+    if (ui.formMonstro) return;
+    o.erro = ''; ui.formMonstro = o; ui.apagarMonstro = null;
+    if (ui.tablet) detalheDoComeco = true; else window.scrollTo(0, 0);
+  }
   function limparEmLinha() { ui.dig = null; ui.erroDig = ''; ui.editarPv = null; ui.concentrar = null; }
   function avisos(lista) { return (lista || []).map(function (a) { return { a: a, n: e.pilha.length }; }); }
   // A faixa troca a cada ação; os pedidos que esperam resposta ficam em cima (C4 D2)
@@ -17231,8 +17480,47 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     'fechar-resumo': function () { ui.sobre = null; },
     'por-monstros': function () { ui.sobre = 'busca'; ui.busca = ''; ui.digInimigo = null; window.scrollTo(0, 0); },
     // aba Monstros (A13; N5 só consulta): a ficha aberta fica até trocar ou voltar
-    'mon-abrir': function (el) { ui.monstro = el.dataset.ref; if (ui.tablet) detalheDoComeco = true; else window.scrollTo(0, 0); },
-    'mon-voltar': function () { ui.monstro = null; },
+    'mon-abrir': function (el) {
+      if (ui.formMonstro) { ui.formMonstro.erro = T.CRIAR.antesDeAbrir; return; }   // v0.5.0: o digitado não se perde
+      ui.monstro = el.dataset.ref; ui.apagarMonstro = null;
+      if (ui.tablet) detalheDoComeco = true; else window.scrollTo(0, 0);
+    },
+    'mon-voltar': function () { ui.monstro = null; ui.apagarMonstro = null; },
+    // v0.5.0: Criar monstro (como na Ficha D&D): formulário no lugar da ficha; Guardar abre a ficha guardada
+    'mf-criar': function () { abrirFormMonstro({ b: { bp: F.criaturas.LIMITES.bp[0], deslocamento: {}, atributos: {}, salvas: [] } }); },
+    'mf-copiar': function (el) {
+      var f = M.monstros.ficha(e, el.dataset.id), b = M.monstros.copiar(e, el.dataset.id);
+      if (b) abrirFormMonstro({ b: b, base: f.nome });
+    },
+    'mf-editar': function (el) {
+      var m = M.monstros.lista(e).filter(function (x) { return x.id === el.dataset.id; })[0];
+      if (m) abrirFormMonstro({ b: JSON.parse(JSON.stringify(m)), id: m.id, nome: m.nome });
+    },
+    'mf-cancelar': function () { ui.formMonstro = null; },
+    'mf-item': function (el) {
+      var b = ui.formMonstro.b, s = el.dataset.s;
+      b[s] = b[s] || [];
+      if (b[s].length < F.criaturas.LIMITES.itens) b[s].push({ nome: '', texto: '' });
+      else ui.formMonstro.erro = T.CRIAR.itens(F.criaturas.LIMITES.itens);
+    },
+    'mf-item-tirar': function (el) { var l = ui.formMonstro.b[el.dataset.s]; if (l) l.splice(Number(el.dataset.k), 1); },
+    'mf-guardar': function () {
+      var fm = ui.formMonstro, b = fm.b, faltas = M.monstros.faltas(b);
+      if (faltas.length) { fm.erro = T.CRIAR.falta(faltas); return; }
+      if (fm.id) b.id = fm.id; else delete b.id;
+      var m = M.monstros.guardar(e, b);
+      if (!m) { fm.erro = T.CRIAR.limite(M.monstros.MAX); return; }
+      textoNaFaixa(fm.id ? T.CRIAR.editado(m.nome) : T.CRIAR.criado(m.nome));
+      ui.formMonstro = null; ui.monstro = m.id;
+      if (ui.tablet) detalheDoComeco = true; else window.scrollTo(0, 0);
+    },
+    'mf-apagar': function (el) { ui.apagarMonstro = el.dataset.id; },
+    'mf-apagar-nao': function () { ui.apagarMonstro = null; },
+    'mf-apagar-sim': function (el) {
+      var f = M.monstros.ficha(e, el.dataset.id);
+      if (f && M.monstros.apagar(e, el.dataset.id)) textoNaFaixa(T.CRIAR.apagado(f.nome));
+      ui.apagarMonstro = null; ui.monstro = null;
+    },
     // aba Regras (v0.2.0)
     // Celular: a regra abre no alto e o Voltar devolve a lista onde estava; tablet: a lista fica parada e a regra aparece
     // na coluna presa ao lado (v0.2.1, base.css), do começo
@@ -17379,7 +17667,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
     'mon-mais': function (el) {
       var g = V.monstrosPorFicha(e).filter(function (x) { return x.base === el.dataset.base; })[0];
       if (!g) return;
-      var f = F.criaturas.ficha(g.ref);
+      var f = M.monstros.ficha(e, g.ref);
       if (f) C.porMonstro(e, f, 1); else { var c = C.porId(e, g.ids[0]); C.porMonstro(e, c, 1); }
     },
     'mon-menos': function (el) {
@@ -17387,7 +17675,7 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
       if (g) C.tirar(e, g.ids[g.ids.length - 1]);
     },
     'busca-por': function (el) {
-      var f = F.criaturas.ficha(el.dataset.ref);
+      var f = M.monstros.ficha(e, el.dataset.ref);
       if (f) C.porMonstro(e, f, 1);
     },
     // letra da lista de "Adicionar inimigos": abre e fecha (mais de uma pode ficar aberta; a tela lembra até fechar o app)
@@ -17640,6 +17928,19 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   // ---------- ações por mudança (caixas e seletores) ----------
   var mudancas = {
     'ini-fixa': function (el) { e.opcoes.iniciativaFixa = el.checked; gravar(); },
+    // v0.5.1: escolhido o monstro-base, o formulário recomeça com a ficha dele (o rótulo da lista; ou só o nome, sem caixa)
+    'mf-base': function (el) {
+      var fm = ui.formMonstro, v = el.value.trim();
+      if (!fm || fm.id || !v) return;
+      var bases = V.basesDoForm(e), x = bases.filter(function (o) { return o.rotulo === v; })[0];
+      if (!x) {
+        var nomes = bases.filter(function (o) { var f = M.monstros.ficha(e, o.id); return f && f.nome.toLowerCase() === v.toLowerCase(); });
+        x = nomes[0];
+      }
+      if (!x) { fm.erro = T.CRIAR.baseNaoAchou; return; }
+      var f = M.monstros.ficha(e, x.id);
+      ui.formMonstro = { b: M.monstros.copiar(e, x.id), base: f.nome, erro: '' };
+    },
     jogador: function (el) {
       var gId = el.dataset.id, c = e.combate.combatentes.filter(function (x) { return x.ref === gId; })[0];
       if (el.checked && !c) C.porJogador(e, gId); else if (!el.checked && c) C.tirar(e, c.id);
@@ -17658,13 +17959,14 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
   };
 
   function executar(fn, el) {
+    lerFormMonstro();   // v0.5.0: a ação já vê o digitado (Guardar, Adicionar em…, Tirar)
     try { fn(el); } catch (err) {
       if (/sorteio criptográfico/.test(err && err.message)) ui.faixa = [{ texto: T.MSG.semSorteio }];
       else mostrarErro(err);
     }
     if (!e.combate) M.lan.limpar(e);
     publicar();   // H2: o que não é ação do motor (chips, nome) também chega aos jogadores; repetido não regrava
-    desenhar();
+    desenhar(true);
   }
   document.addEventListener('click', function (ev) {
     var el = ev.target.closest('[data-a]');
@@ -17708,9 +18010,12 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
       ui.busca = el.value;
       var lista = document.getElementById('resultados');
       var modoLista = V.qual(e, ui) === 'monstros' ? 'consulta' : 'busca';
-      if (lista) lista.innerHTML = V.resultadosBusca(ui.busca, ui.letras, ui.filtro, modoLista, ui.monstro, modoLista === 'busca' ? V.qtdPorFicha(e) : null);
+      if (lista) lista.innerHTML = V.resultadosBusca(e, ui.busca, ui.letras, ui.filtro, modoLista, ui.monstro, modoLista === 'busca' ? V.qtdPorFicha(e) : null);
     }
     if (el.hasAttribute('data-nome-combate') && e.combate) { e.combate.nome = el.value; gravar(); }
+    // v0.5.0: Criar monstro, o modificador ao lado do atributo acompanha o digitado
+    var am = /^atributos\.(\w+)$/.exec(el.dataset.m || ''), saida = am && document.querySelector('[data-mod="' + am[1] + '"]');
+    if (saida) saida.textContent = V.modTexto(el.value);
     // aba Regras (v0.2.0): a busca troca só a lista; altura e bônus trocam só a linha que depende deles (o foco fica)
     // Digitar aberto numa linha da aba Regras: o digitado fica guardado para um redesenho não apagar
     var parteRol = el.dataset.f && el.closest('[data-parte]');
