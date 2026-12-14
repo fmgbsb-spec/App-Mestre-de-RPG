@@ -299,6 +299,14 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
 .condicoes { list-style: none; margin: 0 0 8px; padding: 0; }
 .condicoes li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; }
 .condicoes small { color: var(--suave); font-size: 13px; display: block; }
+/* v0.6.0: espaços de magia do monstro; a bolinha desenhada tem 20 px, o toque ocupa 32 × 44 px. v0.7.0: usos por dia igual */
+.espacos, .usos { list-style: none; margin: 0 0 8px; padding: 0; }
+.espacos li, .usos li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.espacos li > span:first-child, .usos li > span:first-child { min-width: 88px; }
+.bolinhas { display: flex; flex-wrap: wrap; }
+.bolinha { width: 32px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.bolinha::before { content: ''; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--borda); box-sizing: border-box; }
+.bolinha.cheia::before { background: var(--destaque); border-color: var(--destaque); }
 .texto { margin: 0 0 8px; font-size: 15px; white-space: pre-line; }
 .voltar-vez { width: 100%; margin-bottom: 8px; }
 
@@ -503,7 +511,7 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
 // A versão é gravada pelo build.ps1, a partir de VERSAO.txt (e a da Ficha D&D copiada, em M.versaoFicha).
 (function (M) {
   'use strict';
-  M.versao = '0.5.1'; M.versaoFicha = '0.22.3';
+  M.versao = '0.7.0'; M.versaoFicha = '0.22.3';
 })(window.Mestre = window.Mestre || {});
 </script>
 <script>
@@ -13804,6 +13812,113 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
     return E.acao(e, { tipo: 'perderConcentracao', id: id }, function () { return acabarConcentracao(cb, c, []); });
   };
 
+  // ---------- espaços de magia do monstro (v0.6.0, pedido do Francisco, 2026-12-14; REGRAS 10) ----------
+  // Lidos da Conjuração do bloco: "1° nível (4 espaços): …" (Livro dos Monstros 2014); aceita °, º ou o, "nível" ou
+  // "círculo" (monstro criado). O total vem sempre do bloco; o combatente guarda só os gastos: c.espacosGastos = { 1: 2 }.
+  var RE_ESPACOS = /\b(\d)\s*[°ºo]?\s*(?:n[ií]vel|c[ií]rculo)\s*\(\s*(\d+)\s*espaços?\s*\)/gi;
+  C.espacosDoBloco = function (f) {
+    var t = {};
+    ((f && f.secoes) || []).forEach(function (s) {
+      (s.itens || []).forEach(function (it) {
+        var m, txt = String(it.texto || '');
+        RE_ESPACOS.lastIndex = 0;
+        while ((m = RE_ESPACOS.exec(txt))) {
+          var n = Number(m[1]), q = Math.min(20, Number(m[2]));
+          if (n >= 1 && n <= 9 && q > 0) t[n] = Math.max(t[n] || 0, q);
+        }
+      });
+    });
+    return Object.keys(t).map(Number).sort(function (a, b) { return a - b; }).map(function (n) { return { circulo: n, total: t[n] }; });
+  };
+  C.espacosDe = function (e, id) {
+    var c = exigir(e, id), g = c.espacosGastos || {};
+    var f = c.tipo === 'monstro' && c.ref && M.monstros ? M.monstros.ficha(e, c.ref) : null;
+    return C.espacosDoBloco(f).map(function (x) {
+      var u = Math.max(0, Math.min(x.total, Number(g[x.circulo]) || 0));
+      return { circulo: x.circulo, total: x.total, gastos: u, livres: x.total - u };
+    });
+  };
+  // delta > 0 gasta um espaço do círculo; delta < 0 recupera um (entre zero e o total). Nada a mudar: null, sem ação.
+  C.gastarEspaco = function (e, id, circulo, delta) {
+    exigirCombate(e);
+    var c = exigir(e, id), x = C.espacosDe(e, id).filter(function (s) { return s.circulo === Number(circulo); })[0];
+    if (!x) throw new Error('combate: ' + c.nome + ' sem espaço de magia do círculo ' + circulo);
+    var novo = Math.max(0, Math.min(x.total, x.gastos + (delta < 0 ? -1 : 1)));
+    if (novo === x.gastos) return null;
+    return E.acao(e, { tipo: delta < 0 ? 'recuperarEspaco' : 'gastarEspaco', id: id, circulo: x.circulo }, function () {
+      c.espacosGastos = c.espacosGastos || {};
+      c.espacosGastos[x.circulo] = novo;
+      return { circulo: x.circulo, gastos: novo, livres: x.total - novo };
+    });
+  };
+
+  // ---------- usos por dia do monstro (v0.7.0, pedido do Francisco, 2026-12-14; REGRAS 11) ----------
+  // Dois jeitos no bloco (Livro dos Monstros 2014 e livros novos): no nome do item, "Escravizar (3/Dia)", um contador para
+  // o item; e na lista da Conjuração Inata, "1/dia cada: confusão, voo", um contador por magia. "1/dia: a, b" (sem "cada")
+  // também conta por magia: no livro em português é o "each" que faltou na tradução. Total do bloco; o combatente guarda
+  // só os gastos: c.usosGastos = { chave: n }; chave = nome em minúsculas (repetido ganha " (2)").
+  var RE_USO_NOME = /\s*\(\s*(\d+)\s*\/\s*dia\s*\)/i;
+  var RE_USO_LISTA = /(\d+)\s*\/\s*dia(?:\s+cada)?\s*:\s*/gi;
+  function partirLista(t) {   // vírgulas fora de parênteses
+    var partes = [], nivel = 0, atual = '';
+    String(t).split('').forEach(function (ch) {
+      if (ch === '(') nivel++; else if (ch === ')') nivel = Math.max(0, nivel - 1);
+      if (ch === ',' && !nivel) { partes.push(atual); atual = ''; } else atual += ch;
+    });
+    partes.push(atual);
+    return partes.map(function (p) { return p.replace(/[*_]/g, '').replace(/\s+/g, ' ').replace(/[.;]\s*$/, '').trim(); }).filter(Boolean);
+  }
+  C.usosDoBloco = function (f) {
+    var lista = [], vistos = {};
+    function por(nome, total) {
+      total = Math.min(20, Number(total));
+      if (!nome || !(total > 0)) return;
+      var base = nome.toLowerCase(), chave = base, n = 2;
+      while (vistos[chave]) chave = base + ' (' + (n++) + ')';
+      vistos[chave] = true;
+      lista.push({ chave: chave, nome: nome, total: total });
+    }
+    ((f && f.secoes) || []).forEach(function (s) {
+      (s.itens || []).forEach(function (it) {
+        var m = RE_USO_NOME.exec(String(it.nome || ''));
+        if (m) por(String(it.nome).replace(RE_USO_NOME, '').replace(/[*_]/g, '').trim(), m[1]);
+        String(it.texto || '').split('\n').forEach(function (linha) {
+          var marcas = [], x;
+          RE_USO_LISTA.lastIndex = 0;
+          while ((x = RE_USO_LISTA.exec(linha))) marcas.push({ total: x[1], ini: x.index, fim: RE_USO_LISTA.lastIndex });
+          marcas.forEach(function (mk, i) {
+            // monstro criado vem numa linha só: a lista acaba na próxima marca, em "À vontade:" ou no ponto final
+            var trecho = linha.slice(mk.fim, i + 1 < marcas.length ? marcas[i + 1].ini : linha.length);
+            trecho = trecho.split(/(?:^|\s)[àÀaA] vontade\s*:|\.\s/)[0];
+            partirLista(trecho).forEach(function (mg) { por(mg, mk.total); });
+          });
+        });
+      });
+    });
+    return lista;
+  };
+  C.usosDe = function (e, id) {
+    var c = exigir(e, id), g = c.usosGastos || {};
+    var f = c.tipo === 'monstro' && c.ref && M.monstros ? M.monstros.ficha(e, c.ref) : null;
+    return C.usosDoBloco(f).map(function (x) {
+      var u = Math.max(0, Math.min(x.total, Number(g[x.chave]) || 0));
+      return { chave: x.chave, nome: x.nome, total: x.total, gastos: u, livres: x.total - u };
+    });
+  };
+  // delta > 0 gasta um uso; delta < 0 recupera um (entre zero e o total). Nada a mudar: null, sem ação.
+  C.gastarUso = function (e, id, chave, delta) {
+    exigirCombate(e);
+    var c = exigir(e, id), x = C.usosDe(e, id).filter(function (u) { return u.chave === String(chave); })[0];
+    if (!x) throw new Error('combate: ' + c.nome + ' sem uso por dia "' + chave + '"');
+    var novo = Math.max(0, Math.min(x.total, x.gastos + (delta < 0 ? -1 : 1)));
+    if (novo === x.gastos) return null;
+    return E.acao(e, { tipo: delta < 0 ? 'recuperarUso' : 'gastarUso', id: id, chave: x.chave, nome: x.nome }, function () {
+      c.usosGastos = c.usosGastos || {};
+      c.usosGastos[x.chave] = novo;
+      return { chave: x.chave, gastos: novo, livres: x.total - novo };
+    });
+  };
+
   // ---------- encerrar (REGRAS 3.7) ----------
   C.encerrar = function (e) {
     var cb = exigirCombate(e);
@@ -15631,6 +15746,12 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
       case 'monstroCriar': return 'criar ' + o.nome;
       case 'monstroEditar': return 'editar ' + o.nome;
       case 'monstroApagar': return 'apagar ' + o.nome;
+      // v0.6.0, espaços de magia (TEXTOS_v0.6.0.md)
+      case 'gastarEspaco': return 'gastar espaço de ' + o.circulo + 'º círculo de ' + nomeDe(e, o.id, f());
+      case 'recuperarEspaco': return 'recuperar espaço de ' + o.circulo + 'º círculo de ' + nomeDe(e, o.id, f());
+      // v0.7.0, usos por dia (TEXTOS_v0.7.0.md)
+      case 'gastarUso': return 'gastar uso de ' + o.nome + ' de ' + nomeDe(e, o.id, f());
+      case 'recuperarUso': return 'recuperar uso de ' + o.nome + ' de ' + nomeDe(e, o.id, f());
       default: return o.tipo || '';
     }
   };
@@ -15887,6 +16008,19 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
   T.DEFESA_MANUAL = [['', 'Sem defesa'], ['resistencia', 'Resistência'], ['vulnerabilidade', 'Vulnerabilidade'], ['imunidade', 'Imunidade']];
   T.defesaContraTipo = function (tipo) { return 'Defesa contra ' + tipo; };
 
+  // ---------- v0.6.0: dano num campo só e espaços de magia (TEXTOS_v0.6.0.md, OK do Francisco) ----------
+  T.VALOR = 'Valor';
+  T.ESPACOS = 'Espaços de magia';
+  T.circulo = function (n) { return n + 'º círculo'; };
+  T.espacoBolinha = function (s, livre) {
+    return (livre ? 'Gastar' : 'Recuperar') + ' espaço de ' + s.circulo + 'º círculo (' + s.livres + ' de ' + s.total + ' livres)';
+  };
+  // v0.7.0: usos por dia (TEXTOS_v0.7.0.md); a caixa do crítico (CRITICO_ZERO) saiu
+  T.USOS = 'Usos por dia';
+  T.usoBolinha = function (u, livre) {
+    return (livre ? 'Gastar' : 'Recuperar') + ' uso de ' + u.nome + ' (' + u.livres + ' de ' + u.total + ' livres)';
+  };
+
   // ---------- etapa 5 da auditoria de UX (M6, M7, M12; textos mostrados ao Francisco antes do build) ----------
   T.INICIO = {
     explica: 'Um combate junta o grupo e os monstros na ordem de iniciativa.',
@@ -15940,6 +16074,7 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
     semSorteio: 'Este navegador não sorteia dados: use Digitar.',
     arquivoAberto: 'Arquivo do mestre aberto.',
     faltaDano: 'Falta o dano.',
+    faltaValor: 'Falta o valor.',   // v0.6.0 (TEXTOS_v0.6.0.md)
     faltaAlvo: 'Marque ao menos um alvo.',
     faltaNome: 'Falta o nome.',
     descansoComCombate: 'Descanso Longo só fora do combate.',
@@ -16623,52 +16758,15 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
       .filter(Boolean).join(', ');
   }
   // ---------- ataques lidos do bloco (A1–A7) ----------
-  // dono: id do combatente (v0.1.1: a aba Monstros não rola, então só a ficha do combate tem ataque com botões)
-  V.chaveAtaque = function (dono, s, k) { return dono + '|' + s + '|' + k; };
-  V.ataqueDe = function (e, x) {
-    var p = String(x).split('|'), dono = p[0], s = Number(p[1]), k = Number(p[2]);
-    var c = e.combate ? C.porId(e, dono) : null, f = c ? ficha(e, c) : null;
-    var it = f && f.secoes[s] && f.secoes[s].itens[k], a = it ? A.ler(it.texto) : null;
-    return a ? { a: a, nome: it.nome, dono: dono, c: c } : null;
-  };
-  V.modoAtaque = function (e, ui, dono, c) { return ui.modoAtaque[dono] || C.modoAtaqueSugerido(e, c.id).modo; };
-  V.bonusAtaque = function (e, c, bonus) { return C.bonusAtaque(e, c.id, bonus); };
-  function seletorAtaque(e, ui, dono, c) {
-    var modo = V.modoAtaque(e, ui, dono, c), sug = T.sugestaoAtaque(C.modoAtaqueSugerido(e, c.id));
-    return '<div class="modo-ataque"><span>Ataques de ' + esc(T.nomeC(c)) + ':</span><span class="par">' + T.MODOS.map(function (m) {
-      return botao('at-modo', m[1], ' data-dono="' + esc(dono) + '" data-v="' + m[0] + '" aria-pressed="' + (modo === m[0]) + '"', 'leve');
-    }).join('') + '</span></div>' + (sug ? '<p class="nota">' + esc(sug) + '</p>' : '');
-  }
-  function linhaAtaque(e, ui, dono, c, a, s, k) {
-    var x = V.chaveAtaque(dono, s, k), st = ui.ataques[x] || {}, dx = ' data-x="' + esc(x) + '"';
-    var h = '<div class="ataque"><div class="ataque-linha"><span class="ataque-resumo">' +
-      esc(T.resumoAtaque(a, V.bonusAtaque(e, c, a.bonus), C.exaustaoNoD20(e, c.id))) + '</span>' +
-      '<span class="botoes">' + botao('at-rolar', 'Rolar', dx) + botao('at-dig', 'Digitar', dx) + '</span></div>';
-    if (st.dig) {
-      h += '<div class="campos" data-form>' + campo('d20 que vale', 'type="number" inputmode="numeric" data-f="d20"', '') +
-        a.partes.map(function (p, i) {
-          var d = A.soDados(p.expr);
-          return d ? campo(T.somaDosDados(d), 'type="number" inputmode="numeric" data-f="s' + i + '"', '') : '';
-        }).join('') + botao('at-por', 'Pôr', dx) + botao('at-cancelar', 'Cancelar', dx, 'leve') + '</div>';
-    }
-    if (st.erro) h += '<p class="erro">' + esc(st.erro) + '</p>';
-    if (st.r) h += '<p class="resultado-dado ataque-resultado">' + T.resultadoAtaque(st.r) +
-      (!st.r.erra && st.r.partes.length ? ' ' + botao('at-causar', 'Causar em…', dx, 'leve') : '') + '</p>';
-    return h + '</div>';
-  }
-  // Bloco do livro: Traços numa coluna, Ações, Ações Bônus, Reações e Lendárias na outra (notebook, A11); o seletor de
-  // Vantagem fica logo acima da primeira seção com ataque. Sem combatente (c nulo, aba Monstros): só o texto do livro.
-  function blocoHtml(e, ui, f, dono, c) {
-    var lados = { tracos: '', acoes: '' }, seletor = false;
-    (f.secoes || []).forEach(function (s, i) {
-      var temAtaque = false, itens = s.itens.map(function (it, k) {
-        var a = c ? A.ler(it.texto) : null;
-        if (a) temAtaque = true;
-        return '<p class="texto">' + (it.nome ? '<b><i>' + esc(it.nome) + '.</i></b> ' : '') + esc(it.texto) + '</p>' + (a ? linhaAtaque(e, ui, dono, c, a, i, k) : '');
+  // Bloco do livro: Traços numa coluna, Ações, Ações Bônus, Reações e Lendárias na outra (notebook, A11). v0.6.0 (pedido do
+  // Francisco, 2026-12-14): só o texto do livro também no combate; o mestre rola os ataques nos dados físicos.
+  function blocoHtml(e, ui, f) {
+    var lados = { tracos: '', acoes: '' };
+    (f.secoes || []).forEach(function (s) {
+      var itens = s.itens.map(function (it) {
+        return '<p class="texto">' + (it.nome ? '<b><i>' + esc(it.nome) + '.</i></b> ' : '') + esc(it.texto) + '</p>';
       }).join('');
-      var h = (temAtaque && !seletor ? seletorAtaque(e, ui, dono, c) : '') + '<h3>' + esc(s.titulo) + '</h3>' + itens;
-      if (temAtaque) seletor = true;
-      lados[s.id === 'tracos' ? 'tracos' : 'acoes'] += h;
+      lados[s.id === 'tracos' ? 'tracos' : 'acoes'] += '<h3>' + esc(s.titulo) + '</h3>' + itens;
     });
     if (!lados.tracos && !lados.acoes) return '';
     return '<div class="bloco' + (lados.tracos && lados.acoes ? ' duas' : '') + '">' + (lados.tracos ? '<div>' + lados.tracos + '</div>' : '') +
@@ -16695,10 +16793,39 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
       '<div><small>Iniciativa</small><b>' + T.mod(d.bonusIniciativa) + '</b></div><div><small>Percepção Passiva</small><b>' + num(d.percepcao) + '</b></div></div>';
     h += '<h3>Salvaguardas</h3><p class="texto">' + esc(G.ATRIBUTOS.map(function (a) { return T.ABREV[a] + ' ' + T.mod(d.salvaguardas[a]); }).join(' · ')) + '</p>';
     h += defesasHtml(d.defesas) + sentidosIdiomas(detalhe(f, 'Sentidos'), detalhe(f, 'Idiomas'));
-    h += blocoHtml(e, ui, f, null, null) + (f.criado && f.nota ? '<p class="texto"><b>Nota:</b> ' + esc(f.nota) + '</p>' : '');
+    h += blocoHtml(e, ui, f) +(f.criado && f.nota ? '<p class="texto"><b>Nota:</b> ' + esc(f.nota) + '</p>' : '');
     return h + botoesDoCriar(e, ui, f) + '</div>';   // v0.5.0
   }
 
+  // v0.6.0 (pedido do Francisco, 2026-12-14): espaços de magia do monstro, lidos da Conjuração do bloco (C.espacosDe).
+  // Uma bolinha por espaço: cheia = livre (tocar gasta), vazia = gasto (tocar recupera); as livres vêm primeiro.
+  function espacosHtml(e, c) {
+    var lista = c.tipo === 'monstro' ? C.espacosDe(e, c.id) : [];
+    if (!lista.length) return '';
+    return '<h3>' + esc(T.ESPACOS) + '</h3><ul class="espacos">' + lista.map(function (s) {
+      var b = '';
+      for (var i = 0; i < s.total; i++) {
+        var livre = i < s.livres, rot = T.espacoBolinha(s, livre);
+        b += '<button type="button" class="bolinha' + (livre ? ' cheia' : '') + '" data-a="espaco"' + dataId(c.id) + ' data-n="' + s.circulo +
+          '" data-v="' + (livre ? 'gastar' : 'recuperar') + '" aria-label="' + esc(rot) + '" title="' + esc(rot) + '"></button>';
+      }
+      return '<li><span>' + esc(T.circulo(s.circulo)) + '</span><span class="bolinhas">' + b + '</span></li>';
+    }).join('') + '</ul>';
+  }
+  // v0.7.0 (pedido do Francisco, 2026-12-14): usos "X/Dia" do bloco (C.usosDe), nas mesmas bolinhas dos espaços.
+  function usosHtml(e, c) {
+    var lista = c.tipo === 'monstro' ? C.usosDe(e, c.id) : [];
+    if (!lista.length) return '';
+    return '<h3>' + esc(T.USOS) + '</h3><ul class="usos">' + lista.map(function (u) {
+      var b = '';
+      for (var i = 0; i < u.total; i++) {
+        var livre = i < u.livres, rot = T.usoBolinha(u, livre);
+        b += '<button type="button" class="bolinha' + (livre ? ' cheia' : '') + '" data-a="uso"' + dataId(c.id) + ' data-k="' + esc(u.chave) +
+          '" data-v="' + (livre ? 'gastar' : 'recuperar') + '" aria-label="' + esc(rot) + '" title="' + esc(rot) + '"></button>';
+      }
+      return '<li><span>' + esc(u.nome) + '</span><span class="bolinhas">' + b + '</span></li>';
+    }).join('') + '</ul>';
+  }
   function fichaHtml(e, ui, c) {
     var cb = e.combate, vez = cb.vez === c.id, f = ficha(e, c), id = c.id, h = '<div class="ficha-vez">';
     // v0.4.2 (M2): com outra criatura aberta, "Vez de …" e "Voltar à vez" no topo, no tablet e no celular
@@ -16738,11 +16865,13 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
     else if (ui.concentrar === id) h += '<div class="campos" data-form>' + campo('Efeito', 'type="text" data-f="efeito" autocomplete="off"', '') +
       botao('conc-por', 'Pôr', dataId(id)) + botao('conc-cancelar', 'Cancelar', '', 'leve') + '</div>';
     else h += botao('conc-comecar', 'Começar Concentração', dataId(id) + (c.morto ? ' disabled' : ''), 'leve');
+    h += espacosHtml(e, c) + usosHtml(e, c);   // v0.6.0, v0.7.0
+
     // jogador digitado à mão não tem salvaguardas: a seção não aparece (não mostrar +0 que ninguém informou)
     if (!(doGrupo && doGrupo.origem === 'digitado')) h += '<h3>Salvaguardas</h3><p class="texto">' + esc(G.ATRIBUTOS.map(function (a) { return T.ABREV[a] + ' ' + T.mod(C.bonusSalvaguarda(e, id, a)); }).join(' · ')) + '</p>';
     h += defesasHtml(c.defesas || {});
     if (doGrupo) h += sentidosIdiomas(doGrupo.sentidos, doGrupo.idiomas);
-    if (f) h += blocoHtml(e, ui, f, id, c);
+    if (f) h += blocoHtml(e, ui, f);
     if (c.tipo === 'monstro') h += '<label class="caixa"><input type="checkbox" data-a="como-personagem"' + dataId(id) + (c.comoPersonagem ? ' checked' : '') +
       '> Tratar como personagem (cai Inconsciente com 0 PV, LJ p. 28)</label>';
     // v0.4.2 (M5b): ação destrutiva separada das de rotina; sem confirmação (o Desfazer mostra "tirar …")
@@ -16781,74 +16910,24 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
   V.alvosDaJanela = function (e, j) {
     return V.alvosPossiveis(e).filter(function (c) { return !(j && j.aba === 'dano' && j.de && c.id === j.de); });
   };
-  // Defesa marcada à mão (C4 item 8): o seletor aparece só quando a ficha não tem defesa contra o tipo
-  function defesaManual(c, a, tipo, t) {
-    var v = t ? (a.manualT || {})[t] || '' : a.manual || '';
-    return '<span class="defesa"><select class="solto" data-j="defManual"' + dataId(c.id) + (t ? ' data-t="' + esc(t) + '"' : '') +
-      ' aria-label="' + esc(T.defesaContraTipo(tipo)) + '">' + opcoes(T.DEFESA_MANUAL, v) + '</select></span>';
-  }
-  // Tipos de dano do ataque, sem repetir (a defesa vale para a parte do tipo dela, A5)
-  function tiposDoAtaque(at) { return at.partes.map(function (p) { return p.tipo; }).filter(function (t, i, l) { return t && l.indexOf(t) === i; }); }
-  function textoDefesa(e, c, tipo) {
-    var d = C.defesaContra(e, c.id, tipo);
-    return ['imunidade', 'resistencia', 'vulnerabilidade'].filter(function (k) { return d[k]; }).map(function (k) { return T.defesa[k] + tipo; }).join(', ');
-  }
+  // v0.6.0 (pedido do Francisco, 2026-12-14): Dano, Cura e PV temporários com um campo só, o total rolado na mesa; depois
+  // os alvos. Sem Dados, Rolar/Digitar, Tipo, Salvaguarda, Inteiro/Metade e defesas. v0.7.0 (pedido dele, 2026-12-14): saiu
+  // a caixa do crítico; dano com 0 PV conta 1 falha e, no crítico, o mestre toca "Falha" mais uma vez.
   function janelaDano(e, ui) {
-    // cura: Cura ou PV temporários (C4 D4), as duas sem crítico, sem Tipo, sem Salvaguarda e sem Inteiro/Metade
-    var j = ui.janela, temp = j.aba === 'temp', cura = j.aba === 'cura' || temp, at = j.ataque;
+    var j = ui.janela, temp = j.aba === 'temp', cura = j.aba === 'cura' || temp;
     var h = '<h2>' + esc(temp ? T.PV_TEMP : cura ? 'Curar' : 'Causar dano') + '</h2>';
     // v0.4.2 (M1c): aberta pelo painel, diz quem causa
-    var de = !cura && !at && j.de ? C.porId(e, j.de) : null;
+    var de = !cura && j.de ? C.porId(e, j.de) : null;
     if (de) h += '<p class="sobre">De: ' + esc(T.nomeC(de)) + '</p>';
-    if (at) {
-      // aberta por "Causar em…" (A5): o dano já rolado do ataque, sem abas, sem campo Dados e sem Tipo
-      h += '<p class="sobre">' + esc(at.titulo) + '</p><p class="resultado-dado">Dano do ataque: ' + T.danoDoAtaque(at.partes) + '</p>';
-    } else {
-      h += '<div class="abas par">' + botao('j-aba', 'Dano', ' data-v="dano" aria-pressed="' + (j.aba === 'dano') + '"', 'leve') +
-        botao('j-aba', 'Cura', ' data-v="cura" aria-pressed="' + (j.aba === 'cura') + '"', 'leve') +
-        botao('j-aba', T.PV_TEMP, ' data-v="temp" aria-pressed="' + temp + '"', 'leve') + '</div>';
-      h += '<div class="campos">' + campo('Dados', 'type="text" data-j="expr" autocomplete="off" autocapitalize="off" spellcheck="false"', j.expr) +
-        botao('j-rolar', 'Rolar') + botao('j-dig', 'Digitar') + '</div>';
-      if (j.dig) h += '<div class="campos" data-form>' + campo('Soma dos dados', 'type="number" inputmode="numeric" data-f="soma"', '') +
-        botao('j-dig-por', 'Pôr') + botao('j-dig-cancelar', 'Cancelar', '', 'leve') + '</div>';
-      if (j.rolagem) h += '<p class="resultado-dado">= ' + T.dano(j.rolagem) + '</p>';
-    }
+    h += '<div class="abas par">' + botao('j-aba', 'Dano', ' data-v="dano" aria-pressed="' + (j.aba === 'dano') + '"', 'leve') +
+      botao('j-aba', 'Cura', ' data-v="cura" aria-pressed="' + (j.aba === 'cura') + '"', 'leve') +
+      botao('j-aba', T.PV_TEMP, ' data-v="temp" aria-pressed="' + temp + '"', 'leve') + '</div>';
+    h += '<div class="campos">' + campo(T.VALOR, 'type="number" inputmode="numeric" min="0" data-j="valor" autocomplete="off"', j.valor) + '</div>';
     if (j.erro) h += '<p class="erro">' + esc(j.erro) + '</p>';
-    if (!cura) {
-      h += '<label class="caixa"><input type="checkbox" data-j="critico"' + (j.critico ? ' checked' : '') + '> Acerto Crítico (dobra a soma dos dados; com 0 PV, duas falhas)</label>';
-      h += '<div class="campos">' + (at ? '' : '<label class="campo">Tipo<select data-j="tipoDano">' + opcoes([['', 'Sem tipo']].concat(G.TIPOS_DE_DANO.map(function (t) { return [t, t]; })), j.tipoDano) + '</select></label>') +
-        '<label class="campo">Salvaguarda<select data-j="sgAtrib">' + opcoes([['', 'Nenhuma']].concat(V.atributos()), j.sgAtrib) + '</select></label>' +
-        (j.sgAtrib ? campo('CD', 'type="number" inputmode="numeric" data-j="cd"', j.cd) + botao('j-sg-rolar', 'Rolar dos monstros', '', 'leve') : '') + '</div>';
-    }
     h += '<h3>Alvos</h3><div class="botoes">' + botao('j-todos-monstros', 'Todos os monstros', '', 'leve') + botao('j-todos-jogadores', 'Todos os jogadores', '', 'leve') + '</div>';
     h += V.alvosDaJanela(e, j).map(function (c) {
-      var a = j.alvos[c.id] || {}, ca = at ? T.acertaCa(c.ca, A.acerta({ d20: at.d20 }, c.ca)) : '';
-      var l = '<div class="alvo"><label class="caixa"><input type="checkbox" data-j="alvo"' + dataId(c.id) + (a.m ? ' checked' : '') + '> ' + esc(T.nomeC(c)) + '</label>' +
-        (ca ? '<small class="acerto">' + esc(ca) + '</small>' : '');   // sem "·" no rótulo da caixa (P15): a CA vai ao lado
-      if (!cura) {
-        l += '<span class="par">' + botao('j-metade', 'Inteiro', dataId(c.id) + ' data-v="0" aria-pressed="' + !a.metade + '"', 'leve') +
-          botao('j-metade', 'Metade', dataId(c.id) + ' data-v="1" aria-pressed="' + !!a.metade + '"', 'leve') + '</span>';
-        if (j.sgAtrib && c.tipo === 'monstro') {
-          l += a.sg ? '<small>' + esc(a.sg) + '</small>' : '';
-          // C4 D3: modo de cada monstro, no sugerido (Contido em Destreza = Desvantagem); vale no "Rolar dos monstros"
-          l += '<select class="solto" data-j="sgModo"' + dataId(c.id) + ' aria-label="' + esc('Normal, Vantagem ou Desvantagem de ' + T.nomeC(c)) + '">' +
-            opcoes(T.MODOS, a.modo || C.modoSalvaguardaSugerido(e, c.id, j.sgAtrib)) + '</select>';
-          l += botao('j-alvo-dig', 'Digitar', dataId(c.id), 'leve');
-          if (j.sgDig === c.id) l += '<span class="campos" data-form>' + campo('d20', 'type="number" inputmode="numeric" data-f="d20"', '') +
-            botao('j-alvo-dig-por', 'Pôr', dataId(c.id)) + '</span>';
-        }
-        if (at) tiposDoAtaque(at).forEach(function (t) {
-          var txt = textoDefesa(e, c, t), marcada = !!(a.defesasT && a.defesasT[t]);
-          if (txt) l += '<label class="caixa defesa"><input type="checkbox" data-j="defesa"' + dataId(c.id) + ' data-t="' + esc(t) + '"' + (marcada ? ' checked' : '') + '> ' + esc(txt) + '</label>';
-          else l += defesaManual(c, a, t, t);
-        });
-        else if (j.tipoDano) {
-          var txt = textoDefesa(e, c, j.tipoDano);
-          if (txt) l += '<label class="caixa defesa"><input type="checkbox" data-j="defesa"' + dataId(c.id) + (a.defesa ? ' checked' : '') + '> ' + esc(txt) + '</label>';
-          else l += defesaManual(c, a, j.tipoDano, null);
-        }
-      }
-      return l + '</div>';
+      var a = j.alvos[c.id] || {};
+      return '<div class="alvo"><label class="caixa"><input type="checkbox" data-j="alvo"' + dataId(c.id) + (a.m ? ' checked' : '') + '> ' + esc(T.nomeC(c)) + '</label></div>';
     }).join('');
     return h + '<div class="janela-botoes">' + botao('j-cancelar', 'Cancelar', '', 'leve') + botao('j-aplicar', 'Aplicar', '', 'primario') + '</div>';
   }
@@ -17123,9 +17202,9 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
   // sobre = subtela da aba Combate ('busca' = Adicionar inimigos, 'resumo')
   var ui = { aba: 'combate', ajustes: false, sobre: null, etapa: null, aberto: null, janela: null, faixa: [], dig: null, erroDig: '', modo: {}, modoAberto: {},
     editarPv: null, concentrar: null, grupoForm: null, grupoErro: '', busca: '', buscas: {}, letras: {}, guardar: '', tablet: false,
-    // C3: ataques do bloco (resultado por ataque e Vantagem da vez por criatura, até o Próximo), filtros da busca (os mesmos na
-    // seção Monstros), monstro digitado, ficha aberta na seção Monstros, notebook (1200 px) e teclado físico
-    ataques: {}, modoAtaque: {}, filtro: F.criaturas.filtroVazio(), filtrosAbertos: false, digInimigo: null, monstro: null,
+    // C3: filtros da busca (os mesmos na seção Monstros), monstro digitado, ficha aberta na seção Monstros, notebook (1200 px)
+    // e teclado físico (v0.6.0: os ataques do bloco viraram só texto)
+    filtro: F.criaturas.filtroVazio(), filtrosAbertos: false, digInimigo: null, monstro: null,
     notebook: false, teclado: false,
     // v0.2.0 aba Regras: regra aberta, busca, letras do glossário, alturas (queda e fossos), água, Dano improvisado
     // (gravidade, faixa escolhida — null = a do nível do grupo —, bônus do ataque), areia movediça (cm) e rolagens por linha
@@ -17375,40 +17454,17 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
   function abrirDano(aba, id) {
     var alvos = {};
     if (id && aba !== 'dano') alvos[id] = { m: true };
-    ui.janela = { tipo: 'dano', aba: aba, de: id || null, expr: '', rolagem: null, dig: false, erro: '', critico: false, tipoDano: '', sgAtrib: '', cd: '', alvos: alvos, sgDig: null };
-  }
-  function ajustarCritico(j) {
-    if (j.ataque) {
-      j.ataque.partes.forEach(function (p) { p.r.critico = j.critico; p.r.total = (j.critico ? 2 * p.r.soma : p.r.soma) + p.r.mod; });
-      return;
-    }
-    var r = j.rolagem;
-    if (!r) return;
-    r.critico = j.aba === 'dano' && j.critico;
-    r.total = (r.critico ? 2 * r.soma : r.soma) + r.mod;
-  }
-  function salvaguardaNoAlvo(j, c, r) {
-    var a = j.alvos[c.id] = j.alvos[c.id] || {};
-    var cd = Number(j.cd);
-    if (r.falhaAutomatica) {
-      var k = C.condicoesDe(e, c.id).filter(function (x) { return C.FALHA_FOR_DES.indexOf(x.cond) >= 0; })[0];
-      a.sg = 'SG: falha sem rolar (' + (k ? k.nome : '') + ')'; a.metade = false; return;
-    }
-    var passou = r.total >= cd;
-    a.sg = 'SG: ' + r.total + ' (d20: ' + T.d20Salvaguarda(r) + '), ' + (passou ? 'passou' : 'falhou');
-    a.metade = passou;
+    // v0.6.0 (pedido do Francisco, 2026-12-14): o mestre rola nos dados físicos e põe só o total; sem Dados, Tipo,
+    // Salvaguarda, Inteiro/Metade e defesas. v0.7.0: sem a caixa do crítico (1 falha; a segunda, o mestre toca "Falha").
+    ui.janela = { tipo: 'dano', aba: aba, de: id || null, valor: '', erro: '', alvos: alvos };
   }
   function aplicarJanela() {
-    var j = ui.janela, at = j.ataque;
-    // do ataque (A5): as partes [{ valor, tipo }]; a defesa marcada vale só para a parte do tipo dela
-    var total = at ? at.partes.map(function (p) { return { valor: p.r.total, tipo: p.tipo }; })
-      : j.rolagem ? j.rolagem.total : /^\s*\d+\s*$/.test(j.expr) ? Number(j.expr) : null;
+    var j = ui.janela;
+    var total = /^\s*\d+\s*$/.test(String(j.valor)) ? Number(j.valor) : null;
     var ids = V.alvosDaJanela(e, j).filter(function (c) { return j.alvos[c.id] && j.alvos[c.id].m; }).map(function (c) { return c.id; });
-    if (total === null) { j.erro = T.MSG.faltaDano; return; }
+    if (total === null) { j.erro = T.MSG.faltaValor; return; }
     if (!ids.length) { j.erro = T.MSG.faltaAlvo; return; }
     var r, linhas;
-    // defesa marcada à mão (C4 item 8): { resistencia: true } etc.
-    var manual = function (v) { if (!v) return null; var d = {}; d[v] = true; return d; };
     if (j.aba === 'cura') {
       r = C.curar(e, total, ids);
       linhas = r.alvos.map(function (s) { return T.curaNoAlvo(e, s, total); });
@@ -17416,16 +17472,7 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
       r = C.darPvTemp(e, total, ids);
       linhas = r.alvos.map(function (s) { return T.pvTempNoAlvo(e, s); });
     } else {
-      r = C.causarDano(e, total, ids.map(function (id) {
-        var a = j.alvos[id];
-        if (at) {
-          var defesas = {};
-          Object.keys(a.defesasT || {}).forEach(function (t) { if (a.defesasT[t]) defesas[t] = C.defesaContra(e, id, t); });
-          Object.keys(a.manualT || {}).forEach(function (t) { if (a.manualT[t] && !defesas[t]) defesas[t] = manual(a.manualT[t]); });
-          return { id: id, metade: !!a.metade, defesas: defesas };
-        }
-        return { id: id, metade: !!a.metade, defesa: !j.tipoDano ? null : a.defesa ? C.defesaContra(e, id, j.tipoDano) : manual(a.manual) };
-      }), { critico: j.critico });
+      r = C.causarDano(e, total, ids);
       linhas = r.alvos.map(function (s) { return T.danoNoAlvo(e, s); });
     }
     porFaixa(r, linhas.filter(Boolean));
@@ -17705,34 +17752,10 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
       limparEmLinha();
     },
     'voltar-vez': function () { ui.aberto = null; limparEmLinha(); },
-    // Próximo: os resultados dos ataques e a Vantagem da vez voltam ao começo (A6)
-    proximo: function () { var r = C.proximo(e); porFaixa(r); ui.aberto = null; limparEmLinha(); ui.ataques = {}; ui.modoAtaque = {}; },
-    // ataques do bloco (A1–A7)
-    'at-modo': function (el) { ui.modoAtaque[el.dataset.dono] = el.dataset.v; },
-    'at-rolar': function (el) {
-      var x = el.dataset.x, at = V.ataqueDe(e, x);
-      if (at) ui.ataques[x] = { r: A.rolar(at.a, V.bonusAtaque(e, at.c, at.a.bonus), V.modoAtaque(e, ui, at.dono, at.c)) };
-    },
-    'at-dig': function (el) { var x = el.dataset.x; ui.ataques[x] = { r: null, dig: true, erro: '' }; },
-    'at-cancelar': function (el) { var st = ui.ataques[el.dataset.x]; if (st) { st.dig = false; st.erro = ''; } },
-    'at-por': function (el) {
-      var x = el.dataset.x, at = V.ataqueDe(e, x), st = ui.ataques[x] = ui.ataques[x] || {};
-      if (!at) return;
-      var somas = at.a.partes.map(function (p, i) { return valor(el, 's' + i); });
-      var r = A.digitar(at.a, V.bonusAtaque(e, at.c, at.a.bonus), V.modoAtaque(e, ui, at.dono, at.c), valor(el, 'd20'), somas);
-      if (r.erro === 'd20') { st.erro = T.erroD20; return; }
-      if (r.erro === 'soma') { var d = A.soDados(at.a.partes[r.parte].expr); st.erro = T.erroSoma(d, D.faixa(d)); return; }
-      ui.ataques[x] = { r: r };
-    },
-    // Causar em… (A5): a janela Causar dano com o dano já rolado, sem quem ataca nos alvos, nenhum alvo marcado
-    'at-causar': function (el) {
-      var x = el.dataset.x, at = V.ataqueDe(e, x), st = ui.ataques[x];
-      if (!at || !at.c || !st || !st.r) return;
-      abrirDano('dano', at.c.id);
-      ui.janela.ataque = { titulo: at.nome + ' de ' + T.nomeC(at.c), d20: st.r.d20,
-        partes: st.r.partes.map(function (p) { return { tipo: p.tipo, expr: p.expr, r: Object.assign({}, p.r) }; }) };
-      ui.janela.critico = !!st.r.critico;
-    },
+    proximo: function () { var r = C.proximo(e); porFaixa(r); ui.aberto = null; limparEmLinha(); },
+    // v0.6.0: ataques do bloco só como texto (o mestre rola na mesa). Espaços de magia: bolinha cheia gasta um, vazia recupera um
+    espaco: function (el) { C.gastarEspaco(e, el.dataset.id, Number(el.dataset.n), el.dataset.v === 'gastar' ? 1 : -1); },
+    uso: function (el) { C.gastarUso(e, el.dataset.id, el.dataset.k, el.dataset.v === 'gastar' ? 1 : -1); },   // v0.7.0
     'barra-dano': function () { abrirDano('dano', null); },
     'f-dano': function (el) { abrirDano('dano', el.dataset.id); },
     'f-curar': function (el) { abrirDano('cura', el.dataset.id); },
@@ -17806,38 +17829,11 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
     'j-cancelar': function () { ui.janela = null; },
     'j-aba': function (el) {
       var j = ui.janela;
-      j.aba = el.dataset.v; j.erro = ''; ajustarCritico(j);
+      j.aba = el.dataset.v; j.erro = '';
       if (j.de) { if (j.aba !== 'dano') j.alvos[j.de] = { m: true }; else delete j.alvos[j.de]; }
-    },
-    'j-rolar': function () {
-      var j = ui.janela;
-      if (!D.ler(j.expr)) { j.erro = T.MSG.faltaDano; return; }
-      j.rolagem = D.rolar(j.expr, { critico: j.aba === 'dano' && j.critico }); j.dig = false; j.erro = '';
-    },
-    'j-dig': function () { var j = ui.janela; if (!D.ler(j.expr)) { j.erro = T.MSG.faltaDano; return; } j.dig = true; j.erro = ''; },
-    'j-dig-cancelar': function () { ui.janela.dig = false; ui.janela.erro = ''; },
-    'j-dig-por': function (el) {
-      var j = ui.janela, r = D.digitado(j.expr, valor(el, 'soma'), { critico: j.aba === 'dano' && j.critico });
-      if (!r) { j.erro = T.erroSoma(j.expr.trim(), D.faixa(j.expr)); return; }
-      j.rolagem = r; j.dig = false; j.erro = '';
     },
     'j-todos-monstros': function () { marcarTodos('monstro'); },
     'j-todos-jogadores': function () { marcarTodos('jogador'); },
-    'j-metade': function (el) { var a = ui.janela.alvos[el.dataset.id] = ui.janela.alvos[el.dataset.id] || {}; a.metade = el.dataset.v === '1'; },
-    'j-sg-rolar': function () {
-      var j = ui.janela;
-      if (!(Number(j.cd) > 0)) return;
-      V.alvosDaJanela(e, j).forEach(function (c) {
-        if (c.tipo === 'monstro' && j.alvos[c.id] && j.alvos[c.id].m) salvaguardaNoAlvo(j, c, C.rolarSalvaguarda(e, c.id, j.sgAtrib, modoNoAlvo(j, c)));
-      });
-    },
-    'j-alvo-dig': function (el) { ui.janela.sgDig = ui.janela.sgDig === el.dataset.id ? null : el.dataset.id; },
-    'j-alvo-dig-por': function (el) {
-      var j = ui.janela, c = C.porId(e, el.dataset.id), r = C.digitarSalvaguarda(e, c.id, j.sgAtrib, valor(el, 'd20'), modoNoAlvo(j, c));
-      if (!r) { j.erro = T.erroD20; return; }
-      if (!(Number(j.cd) > 0)) return;
-      salvaguardaNoAlvo(j, c, r); j.sgDig = null; j.erro = '';
-    },
     'j-aplicar': aplicarJanela,
     'j-cond-por': porCondicao,
     'j-jog-por': function (el) { C.porJogador(e, el.dataset.g); ui.janela = null; },
@@ -17906,13 +17902,11 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
     'lan-fechar': function () { if (mesa) ui.janela = { tipo: 'lanFechar' }; },
     'lan-fechar-sim': function () { ui.janela = null; tirados = []; if (mesa) mesa.fechar(); }
   };
-  // C4 D3: o modo do seletor do alvo, ou o sugerido pela condição
   // Areia movediça (LM p. 110): ao entrar, afunda (1d4 + 1) × 30 cm (conta de novo); no turno, soma 1d4 × 30 cm
   function areiaAfunda(k, r) {
     if (k === 'areia-movedica|entrar') { ui.areia = r.total * 30; delete ui.rol['areia-movedica|turno']; }   // entrar de novo recomeça a conta
     else if (k === 'areia-movedica|turno') ui.areia += r.total * 30;
   }
-  function modoNoAlvo(j, c) { var a = j.alvos[c.id] || {}; return a.modo || C.modoSalvaguardaSugerido(e, c.id, j.sgAtrib); }
   // C4 D1: Salvaguarda contra Morte; o resultado vai à faixa com os avisos do motor
   function morte(id, r) {
     var x = C.contraMorte(e, id, r);
@@ -17980,15 +17974,8 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
     if (el.dataset.a && mudancas[el.dataset.a]) { executar(mudancas[el.dataset.a], el); return; }
     if (el.dataset.j && ui.janela) {
       var j = ui.janela, k = el.dataset.j;
-      if (k === 'alvo' || k === 'defesa' || k === 'sgModo' || k === 'defManual') {
-        var a = j.alvos[el.dataset.id] = j.alvos[el.dataset.id] || {};
-        if (k === 'alvo') a.m = el.checked;
-        else if (k === 'sgModo') a.modo = el.value;   // C4 D3
-        else if (k === 'defManual') { if (el.dataset.t) { a.manualT = a.manualT || {}; a.manualT[el.dataset.t] = el.value; } else a.manual = el.value; }   // C4 item 8
-        else if (el.dataset.t) { a.defesasT = a.defesasT || {}; a.defesasT[el.dataset.t] = el.checked; }   // dano do ataque, por tipo (A5)
-        else a.defesa = el.checked;
-      } else j[k] = el.type === 'checkbox' ? el.checked : el.value;
-      if (k === 'critico') ajustarCritico(j);
+      if (k === 'alvo') (j.alvos[el.dataset.id] = j.alvos[el.dataset.id] || {}).m = el.checked;
+      else j[k] = el.type === 'checkbox' ? el.checked : el.value;
       if (el.tagName === 'SELECT' || el.type === 'checkbox') { j.erro = ''; desenhar(); }
     }
   });
@@ -17997,12 +17984,6 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
     var el = ev.target;
     if (el.dataset.j && ui.janela && el.type !== 'checkbox' && el.tagName !== 'SELECT') {
       ui.janela[el.dataset.j] = el.value;
-      // C4: mudou o campo Dados depois de rolar, a rolagem antiga não vale mais (o Aplicar não usa o dano velho)
-      if (el.dataset.j === 'expr' && ui.janela.rolagem) {
-        ui.janela.rolagem = null;
-        var velho = document.querySelector('.janela .resultado-dado');
-        if (velho) velho.remove();
-      }
     }
     // Criar inimigo (v0.1.3): o digitado fica guardado, para um redesenho (tocar "Criar inimigo" de novo, Desfazer) não apagar
     if (el.dataset.f && ui.digInimigo && el.closest('[data-form="inimigo"]')) ui.digInimigo.valores[el.dataset.f] = el.value;
@@ -18050,7 +18031,6 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
     if (ui.janela) { ui.janela = null; return true; }
     if (ui.ajustes) { ui.ajustes = false; return true; }
     var aberto = false;
-    Object.keys(ui.ataques).forEach(function (x) { var st = ui.ataques[x]; if (st.dig) { st.dig = false; st.erro = ''; aberto = true; } });
     if (ui.dig || ui.editarPv || ui.concentrar) { limparEmLinha(); aberto = true; }
     if (ui.grupoForm) { ui.grupoForm = null; ui.grupoErro = ''; aberto = true; }
     if (ui.digInimigo) { ui.digInimigo = null; aberto = true; }
