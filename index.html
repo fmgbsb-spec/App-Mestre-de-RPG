@@ -282,10 +282,6 @@ table.tabela th { font-size: 13px; color: var(--suave); font-weight: 400; }
 .numeros small { font-size: 12px; color: var(--suave); }
 .numeros b { font-family: var(--fonte-num); font-size: 26px; font-variant-numeric: tabular-nums; }
 .numeros b span { font-size: 16px; color: var(--suave); font-weight: 400; }
-/* v0.4.2 (M1a): "Causar dano com <nome>" na linha inteira; Curar e Editar PV embaixo */
-.botoes-pv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.botoes-pv .dano-com { grid-column: 1 / -1; padding-top: 6px; padding-bottom: 6px; }
-.motivo { margin-top: 6px; }
 /* v0.4.2 (M2): quem está na vez, no topo do painel de outra criatura */
 .vez-faixa { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--linha); }
 .vez-faixa span { font-size: 15px; }
@@ -511,7 +507,7 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
 // A versão é gravada pelo build.ps1, a partir de VERSAO.txt (e a da Ficha D&D copiada, em M.versaoFicha).
 (function (M) {
   'use strict';
-  M.versao = '0.7.0'; M.versaoFicha = '0.22.3';
+  M.versao = '0.7.2'; M.versaoFicha = '0.22.3';
 })(window.Mestre = window.Mestre || {});
 </script>
 <script>
@@ -16837,15 +16833,8 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
       (doGrupo && doGrupo.linha ? '<p class="tipo">' + esc(doGrupo.linha) + '</p>' : '') + '</div></div>';
     h += '<div class="numeros"><div><small>CA</small><b>' + num(c.ca) + '</b></div><div><small>PV</small><b>' + num(c.pv) + '<span>/' + num(c.pvMax) + '</span></b></div>' +
       '<div><small>Percepção Passiva</small><b>' + num(c.percepcao) + '</b></div></div>';
-    // v0.4.2 (M1a, M1d): a criatura aberta é quem causa o dano (sai dos alvos); morta, o motivo dos botões apagados
-    h += '<div class="botoes-pv">' + botao('f-dano', 'Causar dano com ' + T.nomeC(c), dataId(id) + (c.morto ? ' disabled' : ''), 'dano-com') +
-      botao('f-curar', 'Curar', dataId(id) + (c.morto ? ' disabled' : '')) + botao('f-editar-pv', 'Editar PV', dataId(id), 'leve') + '</div>' +
-      (c.morto ? '<p class="nota motivo">' + esc(T.morreu(T.nomeC(c))) + '</p>' : '');
-    if (ui.editarPv === id) {
-      h += '<div class="campos" data-form>' + campo('PV', 'type="number" inputmode="numeric" data-f="pv"', c.pv) +
-        campo('PV máximo', 'type="number" inputmode="numeric" data-f="pvMax"', c.pvMax) + campo('PV temporários', 'type="number" inputmode="numeric" data-f="pvTemp"', c.pvTemp) +
-        botao('pv-salvar', 'Pôr', dataId(id)) + botao('pv-cancelar', 'Cancelar', '', 'leve') + '</div>';
-    }
+    // v0.7.1 (pedido do Francisco, 2026-12-14): sem "Causar dano com …", Curar, Editar PV e o formulário de PV no
+    // painel; dano, cura e PV temporários pelo "Causar dano a…" da barra
     // Salvaguardas contra Morte (C4 D1, LJ p. 29): Rolar e Digitar lado a lado (REGRAS 2.3), Sucesso e Falha à mão
     if (C.rolaContraMorte(c)) {
       h += '<h3>' + esc(T.CONTRA_MORTE) + '</h3><p class="texto">' + esc(T.contagemMorte(C.contagemMorte(c))) + '</p>' +
@@ -16874,8 +16863,8 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
     if (f) h += blocoHtml(e, ui, f);
     if (c.tipo === 'monstro') h += '<label class="caixa"><input type="checkbox" data-a="como-personagem"' + dataId(id) + (c.comoPersonagem ? ' checked' : '') +
       '> Tratar como personagem (cai Inconsciente com 0 PV, LJ p. 28)</label>';
-    // v0.4.2 (M5b): ação destrutiva separada das de rotina; sem confirmação (o Desfazer mostra "tirar …")
-    return h + '<div class="botoes perigo-zona">' + botao('tirar-combate', 'Tirar ' + T.nomeC(c) + ' do combate', dataId(id), 'leve perigo') + '</div></div>';
+    // v0.7.2 (pedido do Francisco, 2026-12-14): sem "Tirar … do combate"; quem cai fica Caído ou Morto até o Encerrar
+    return h + '</div>';
   }
   function combate(e, ui) {
     var cb = e.combate, ord = C.ordem(e), sem = cb.combatentes.filter(function (c) { return !c.iniciativa; });
@@ -17201,7 +17190,7 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
   // v0.1.1: aba = 'combate' | 'grupo' | 'monstros' (abas embaixo); ajustes = tela da engrenagem por cima da aba;
   // sobre = subtela da aba Combate ('busca' = Adicionar inimigos, 'resumo')
   var ui = { aba: 'combate', ajustes: false, sobre: null, etapa: null, aberto: null, janela: null, faixa: [], dig: null, erroDig: '', modo: {}, modoAberto: {},
-    editarPv: null, concentrar: null, grupoForm: null, grupoErro: '', busca: '', buscas: {}, letras: {}, guardar: '', tablet: false,
+    concentrar: null, grupoForm: null, grupoErro: '', busca: '', buscas: {}, letras: {}, guardar: '', tablet: false,
     // C3: filtros da busca (os mesmos na seção Monstros), monstro digitado, ficha aberta na seção Monstros, notebook (1200 px)
     // e teclado físico (v0.6.0: os ataques do bloco viraram só texto)
     filtro: F.criaturas.filtroVazio(), filtrosAbertos: false, digInimigo: null, monstro: null,
@@ -17355,7 +17344,7 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
     o.erro = ''; ui.formMonstro = o; ui.apagarMonstro = null;
     if (ui.tablet) detalheDoComeco = true; else window.scrollTo(0, 0);
   }
-  function limparEmLinha() { ui.dig = null; ui.erroDig = ''; ui.editarPv = null; ui.concentrar = null; }
+  function limparEmLinha() { ui.dig = null; ui.erroDig = ''; ui.concentrar = null; }
   function avisos(lista) { return (lista || []).map(function (a) { return { a: a, n: e.pilha.length }; }); }
   // A faixa troca a cada ação; os pedidos que esperam resposta ficam em cima (C4 D2)
   // H2: as mudanças do jogador ainda não desfeitas também ficam (o Desfazer delas vale a qualquer hora)
@@ -17757,23 +17746,7 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
     espaco: function (el) { C.gastarEspaco(e, el.dataset.id, Number(el.dataset.n), el.dataset.v === 'gastar' ? 1 : -1); },
     uso: function (el) { C.gastarUso(e, el.dataset.id, el.dataset.k, el.dataset.v === 'gastar' ? 1 : -1); },   // v0.7.0
     'barra-dano': function () { abrirDano('dano', null); },
-    'f-dano': function (el) { abrirDano('dano', el.dataset.id); },
-    'f-curar': function (el) { abrirDano('cura', el.dataset.id); },
-    'f-editar-pv': function (el) { limparEmLinha(); ui.editarPv = el.dataset.id; },
-    'pv-cancelar': function () { ui.editarPv = null; },
-    'pv-salvar': function (el) {
-      var id = el.dataset.id, c = C.porId(e, id), pv = inteiroOuNulo(valor(el, 'pv')), max = inteiroOuNulo(valor(el, 'pvMax')), tmp = inteiroOuNulo(valor(el, 'pvTemp'));
-      if ((max === null || max === c.pvMax) && (pv === null || pv === c.pv) && (tmp === null || tmp === c.pvTemp)) { ui.editarPv = null; return; }
-      var r = E.acao(e, { tipo: 'editarPv', id: id }, function () {
-        var o = {};
-        if (max !== null && max !== c.pvMax) o.pvMax = max;
-        if (pv !== null && pv !== c.pv) o.pv = pv;
-        var x = Object.keys(o).length ? C.editarPv(e, id, o) : { avisos: [] };
-        if (tmp !== null && tmp !== c.pvTemp) C.definirPvTemp(e, id, tmp);
-        return x;
-      });
-      porFaixa(r); ui.editarPv = null;
-    },
+    // v0.7.1: f-dano, f-curar, f-editar-pv e pv-salvar saíram com os botões do painel (pedido do Francisco, 2026-12-14)
     'f-por-cond': function (el) {
       var id = el.dataset.id, alvos = {}, vez = e.combate.vez || id;
       alvos[id] = { m: true };
@@ -17799,7 +17772,6 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
       var r = C.concentrar(e, el.dataset.id, ef); porFaixa(r); ui.concentrar = null;
     },
     'conc-perder': function (el) { faixaNova([{ a: perderConcentracao(el.dataset.id) }]); },
-    'tirar-combate': function (el) { var r = C.tirar(e, el.dataset.id); porFaixa(r); ui.aberto = null; limparEmLinha(); },
 
     // faixa de avisos
     'f-repor': function (el) { var i = +el.dataset.i; C.reporCondicao(e, ui.faixa[i].a.condicao); ui.faixa.splice(i, 1); },
@@ -18031,7 +18003,7 @@ textarea { font: inherit; font-size: 16px; min-height: 66px; padding: 6px 8px; b
     if (ui.janela) { ui.janela = null; return true; }
     if (ui.ajustes) { ui.ajustes = false; return true; }
     var aberto = false;
-    if (ui.dig || ui.editarPv || ui.concentrar) { limparEmLinha(); aberto = true; }
+    if (ui.dig || ui.concentrar) { limparEmLinha(); aberto = true; }
     if (ui.grupoForm) { ui.grupoForm = null; ui.grupoErro = ''; aberto = true; }
     if (ui.digInimigo) { ui.digInimigo = null; aberto = true; }
     Object.keys(ui.rol).forEach(function (k) { if (ui.rol[k].dig) { delete ui.rol[k]; aberto = true; } });   // v0.2.0
